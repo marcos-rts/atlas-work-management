@@ -61,6 +61,7 @@ React/TanStack Start
 - Scaffold do backend Express criado em `backend/`.
 - Healthcheck disponível em `GET /api/health` e ready-check em `GET /api/ready`.
 - Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
+- Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
 - Front ainda continua apontando para Supabase até a Fase 5.
 
 ## Fases da migração
