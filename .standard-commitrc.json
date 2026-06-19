@@ -1,0 +1,19 @@
+{
+  "types": [
+    "feat",
+    "fix",
+    "perf",
+    "refactor",
+    "docs",
+    "test",
+    "build",
+    "ci",
+    "chore"
+  ],
+  "scopes": "staged",
+  "promptScope": "suggest",
+  "promptBody": true,
+  "promptBreaking": true,
+  "promptIssues": true,
+  "promptConfirm": true
+}
