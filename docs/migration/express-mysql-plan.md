@@ -56,6 +56,13 @@ React/TanStack Start
 - `DATETIME(3)` para timestamps e `CHAR(36)` ou `BINARY(16)` para UUIDs.
 - JWT de acesso com refresh token armazenado e revogável.
 
+## Estado atual
+
+- Scaffold do backend Express criado em `backend/`.
+- Healthcheck disponível em `GET /api/health` e ready-check em `GET /api/ready`.
+- Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
+- Front ainda continua apontando para Supabase até a Fase 5.
+
 ## Fases da migração
 
 ### Fase 0 - Inventário e congelamento
