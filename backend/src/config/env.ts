@@ -6,6 +6,8 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().optional(),
   DATABASE_URL: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(16).optional(),
+  SESSION_COOKIE_NAME: z.string().default("atlas_session"),
+  ACCESS_TOKEN_TTL: z.string().default("7d"),
 });
 
 const parsed = envSchema.parse(process.env);
