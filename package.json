@@ -9,7 +9,12 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "release": "standard-version",
+    "format": "prettier --write .",
+    "release:bootstrap": "standard-version --first-release",
+    "release:dry": "standard-version --dry-run",
+    "commit": "standard-commit",
+    "commitlint": "standard-commitlint"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -82,8 +87,15 @@
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
+    "standard-commit": "^4.3.0",
+    "standard-version": "^9.5.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "yorkie": "^2.0.0"
+  },
+  "version": "0.1.0",
+  "gitHooks": {
+    "commit-msg": "standard-commithook"
   }
 }
