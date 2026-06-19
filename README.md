@@ -204,6 +204,18 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 ---
 
+## Commit Guidado
+
+- `npm run commit` usa `standard-commit` para escrever commits no padrão Conventional Commits.
+- O `commit-msg` hook bloqueia mensagens inválidas automaticamente.
+- `npm run release` continua usando `standard-version` para versionar e gerar o changelog.
+- `npm run commitlint -- --from origin/main` valida o histórico antes do release.
+
+## Migração e Releases
+
+- Plano de migração para Express + MySQL/MariaDB: `docs/migration/express-mysql-plan.md`
+- Fluxo de release com changelog: `docs/release/standard-version.md`
+
 ## Roadmap (Futuro)
 
 | Funcionalidade | Fase |
