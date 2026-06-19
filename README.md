@@ -204,6 +204,12 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 ---
 
+## Backend Express
+
+- O scaffold inicial do backend vive em `backend/`.
+- Execute `npm run backend:dev` para subir a API local com healthcheck.
+- O front ainda usa Supabase até as próximas fases da migração documentada.
+
 ## Commit Guidado
 
 - `npm run commit` usa `standard-commit` para escrever commits no padrão Conventional Commits.
