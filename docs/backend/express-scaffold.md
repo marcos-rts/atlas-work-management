@@ -22,3 +22,7 @@ Copie `backend/.env.example` para um arquivo local e ajuste os valores quando o 
 ## Observação
 
 Este scaffold não troca o front ainda. Ele prepara o corte para a próxima fase da migração documentada em `docs/migration/express-mysql-plan.md`.
+
+## Próximo passo
+
+A autenticação própria já está sendo preparada em `backend/src/routes/auth.ts` e será consumida pelo front na etapa seguinte.
