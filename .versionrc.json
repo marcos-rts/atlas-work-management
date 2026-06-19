@@ -1,0 +1,41 @@
+{
+  "header": "# Changelog\n\nTodas as mudanças relevantes deste projeto.\n",
+  "types": [
+    {
+      "type": "feat",
+      "section": "Funcionalidades"
+    },
+    {
+      "type": "fix",
+      "section": "Correções"
+    },
+    {
+      "type": "perf",
+      "section": "Performance"
+    },
+    {
+      "type": "refactor",
+      "section": "Refatoração"
+    },
+    {
+      "type": "docs",
+      "section": "Documentação"
+    },
+    {
+      "type": "test",
+      "section": "Testes"
+    },
+    {
+      "type": "build",
+      "section": "Build"
+    },
+    {
+      "type": "ci",
+      "section": "CI"
+    },
+    {
+      "type": "chore",
+      "section": "Manutenção"
+    }
+  ]
+}
