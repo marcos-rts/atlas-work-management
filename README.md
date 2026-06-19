@@ -208,7 +208,12 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - O scaffold inicial do backend vive em `backend/`.
 - Execute `npm run backend:dev` para subir a API local com healthcheck.
-- O front ainda usa Supabase até as próximas fases da migração documentada.
+- A base de auth própria já existe no backend, mas o front ainda usa Supabase até a troca planejada.
+
+## Auth Própria
+
+- Endpoints iniciais: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
+- Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
 
 ## Commit Guidado
 
