@@ -19,10 +19,9 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 
 ### Autenticação e Acesso
 - Login com e-mail e senha
-- Login com Google OAuth
-- Recuperação de senha
 - Perfis de usuário automáticos
 - **RBAC** com 3 papéis: `admin`, `gestor`, `usuario`
+- Login com Google OAuth e recuperação de senha ficaram como próximas etapas do backend Express
 
 ### Dashboard Executivo
 - 7 métricas principais (total, abertas, em andamento, concluídas, atrasadas, projetos ativos/concluídos)
@@ -79,9 +78,9 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 └────────┬────────┘
          │
 ┌────────▼────────┐
-│  Lovable Cloud  │  ← Backend serverless (Supabase)
-│  PostgreSQL 15  │  ← Dados com RLS
-│  Supabase Auth  │  ← JWT, OAuth, sessões
+│  API Express    │  ← Backend próprio em TypeScript
+│  MySQL/MariaDB  │  ← Dados relacionais
+│  Cookie Session │  ← Sessões httpOnly
 └─────────────────┘
 ```
 
@@ -99,9 +98,9 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 | Ícones | Lucide React |
 | Formulários | React Hook Form + Zod |
 | Toasts | Sonner |
-| Backend | Lovable Cloud (Supabase) |
-| Banco | PostgreSQL 15 |
-| Auth | Supabase Auth (e-mail + Google OAuth) |
+| Backend | Express + TypeScript |
+| Banco | MySQL 8 / MariaDB 10.6+ |
+| Auth | Sessão própria em cookie httpOnly |
 | Query / Cache | TanStack Query v5 |
 | Fonts | Inter, Inter Tight, JetBrains Mono |
 
@@ -130,14 +129,14 @@ src/
 ├── lib/
 │   └── constants.ts           # Enums, cores e utilitários
 ├── integrations/
+│   ├── api/
+│   │   ├── client.ts          # Client HTTP do Express
+│   │   ├── auth.ts            # Helpers de sessão/auth
+│   │   └── domain.ts          # CRUD + dashboard contra a API
 │   ├── supabase/
-│   │   ├── client.ts          # Cliente browser Supabase
-│   │   ├── client.server.ts   # Cliente server-side (service role)
-│   │   ├── auth-middleware.ts # Middleware requireSupabaseAuth
-│   │   ├── auth-attacher.ts   # Anexa token JWT nas server functions
-│   │   └── types.ts           # Tipos gerados do Supabase
+│   │   └── ...                # Legado de transição, ainda não removido
 │   └── lovable/
-│       └── index.ts           # Utilitários Lovable (OAuth helpers)
+│       └── index.ts           # Legado de transição, ainda não removido
 └── styles.css                 # Tema escuro, tokens CSS, fontes
 
 supabase/
@@ -208,17 +207,20 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - O scaffold inicial do backend vive em `backend/`.
 - Execute `npm run backend:dev` para subir a API local com healthcheck.
-- A base de auth própria já existe no backend, mas o front ainda usa Supabase até a troca planejada.
+- O front já consome a API própria via `src/integrations/api/*`.
+- Configure `VITE_API_BASE_URL` se o front não estiver rodando no mesmo host da API.
 
 ## Auth Própria
 
 - Endpoints iniciais: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
 - Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
+- O front usa `credentials: include` e depende do cookie httpOnly emitido pela API.
 
 ## API de Domínio
 
 - CRUD REST inicial para `projects`, `requesters` e `activities`.
 - Resumo executivo em `GET /api/dashboard/summary`.
+- O front atualmente consome esses endpoints diretamente nas telas principais.
 - Detalhes em `docs/backend/domain-api.md`.
 
 ## Commit Guidado
