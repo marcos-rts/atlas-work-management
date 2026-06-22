@@ -9,6 +9,16 @@
 - Repositório SQL em `backend/src/domain/repository.ts`.
 - Validação de payload em `backend/src/domain/schemas.ts`.
 
+## Contrato de datas
+
+- `projects.start_date`, `projects.end_date_planned` e `projects.end_date_actual` aceitam datas no formato `YYYY-MM-DD`.
+- `activities.start_at`, `activities.due_at` e `activities.completed_at` aceitam:
+  - `datetime-local` do browser, por exemplo `2026-06-22T14:30`
+  - ISO 8601 com timezone, por exemplo `2026-06-22T17:30:00.000Z`
+  - `null` ou string vazia, que viram `null`
+- A API normaliza os valores antes de gravar no MySQL/MariaDB.
+- Isso evita erro quando o front envia o valor direto de `<input type="datetime-local">`.
+
 ## Endpoints
 
 ### Projects
