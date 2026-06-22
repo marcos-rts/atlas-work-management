@@ -6,7 +6,7 @@ type ApiErrorPayload = {
   message?: string;
 };
 
-const DEFAULT_API_BASE_URL = "http://localhost:4000";
+const DEFAULT_API_BASE_URL = "/api";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, "");
 
 export class ApiError extends Error {
@@ -25,14 +25,33 @@ function buildUrl(
   path: string,
   query?: Record<string, string | number | boolean | null | undefined>,
 ) {
-  const url = new URL(path.startsWith("http") ? path : `${API_BASE_URL}${path}`);
+  if (path.startsWith("http")) {
+    const url = new URL(path);
+    if (query) {
+      for (const [key, value] of Object.entries(query)) {
+        if (value === undefined || value === null || value === "") continue;
+        url.searchParams.set(key, String(value));
+      }
+    }
+    return url;
+  }
+
+  const basePath = API_BASE_URL.startsWith("/") ? API_BASE_URL : `/${API_BASE_URL}`;
+  const resolvedPath = path.startsWith(basePath)
+    ? path
+    : `${basePath}${path.startsWith("/") ? "" : "/"}${path}`;
+  const baseUrl = new URL(
+    resolvedPath,
+    typeof window !== "undefined" ? window.location.origin : "http://localhost",
+  );
+
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null || value === "") continue;
-      url.searchParams.set(key, String(value));
+      baseUrl.searchParams.set(key, String(value));
     }
   }
-  return url;
+  return baseUrl;
 }
 
 async function readJson(response: Response) {
@@ -43,6 +62,16 @@ async function readJson(response: Response) {
   return response.json();
 }
 
+function normalizeNetworkError(error: unknown) {
+  if (error instanceof TypeError) {
+    return new ApiError(
+      `Não foi possível conectar à API em ${API_BASE_URL}. Verifique o backend, o proxy do front e o CORS.`,
+      0,
+    );
+  }
+  return error;
+}
+
 export async function requestJson<T>(
   path: string,
   options: {
@@ -51,12 +80,17 @@ export async function requestJson<T>(
     query?: Record<string, string | number | boolean | null | undefined>;
   } = {},
 ): Promise<T> {
-  const response = await fetch(buildUrl(path, options.query), {
-    method: options.method ?? (options.body ? "POST" : "GET"),
-    credentials: "include",
-    headers: options.body ? { "content-type": "application/json" } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, options.query), {
+      method: options.method ?? (options.body ? "POST" : "GET"),
+      credentials: "include",
+      headers: options.body ? { "content-type": "application/json" } : undefined,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch (error) {
+    throw normalizeNetworkError(error);
+  }
 
   const payload = await readJson(response);
   if (!response.ok) {
@@ -76,12 +110,17 @@ export async function requestVoid(
     query?: Record<string, string | number | boolean | null | undefined>;
   } = {},
 ) {
-  const response = await fetch(buildUrl(path, options.query), {
-    method: options.method ?? "POST",
-    credentials: "include",
-    headers: options.body ? { "content-type": "application/json" } : undefined,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, options.query), {
+      method: options.method ?? "POST",
+      credentials: "include",
+      headers: options.body ? { "content-type": "application/json" } : undefined,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch (error) {
+    throw normalizeNetworkError(error);
+  }
 
   const payload = await readJson(response);
   if (!response.ok) {
