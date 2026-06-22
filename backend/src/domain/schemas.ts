@@ -4,6 +4,34 @@ const idSchema = z.string().uuid();
 const nullableText = z.string().trim().max(5000).nullable().optional();
 const nullableShortText = z.string().trim().max(255).nullable().optional();
 
+function normalizeDateTimeInput(value: unknown) {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toISOString();
+}
+
+function normalizeDateInput(value: unknown) {
+  if (typeof value !== "string") return value;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed;
+}
+
+function normalizeBooleanInput(value: unknown) {
+  if (value === true || value === false) return value;
+  if (value === 1 || value === "1") return true;
+  if (value === 0 || value === "0") return false;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true") return true;
+    if (normalized === "false") return false;
+  }
+  return value;
+}
+
 export const projectStatusSchema = z.enum([
   "planejado",
   "em_andamento",
@@ -30,9 +58,9 @@ export const projectBaseSchema = z.object({
   parent_id: idSchema.nullable().optional(),
   owner_id: idSchema.nullable().optional(),
   status: projectStatusSchema.default("planejado"),
-  start_date: z.string().date().nullable().optional(),
-  end_date_planned: z.string().date().nullable().optional(),
-  end_date_actual: z.string().date().nullable().optional(),
+  start_date: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
+  end_date_planned: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
+  end_date_actual: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
   notes: nullableText,
 });
 
@@ -52,9 +80,9 @@ export const activityBaseSchema = z.object({
   status: activityStatusSchema.default("backlog"),
   external_id: nullableShortText,
   demand_code: nullableShortText,
-  start_at: z.string().datetime().nullable().optional(),
-  due_at: z.string().datetime().nullable().optional(),
-  completed_at: z.string().datetime().nullable().optional(),
+  start_at: z.preprocess(normalizeDateTimeInput, z.string().datetime().nullable().optional()),
+  due_at: z.preprocess(normalizeDateTimeInput, z.string().datetime().nullable().optional()),
+  completed_at: z.preprocess(normalizeDateTimeInput, z.string().datetime().nullable().optional()),
   estimated_hours: z.coerce.number().positive().max(999999).nullable().optional(),
   spent_hours: z.coerce.number().min(0).max(999999).default(0),
   priority: prioritySchema.default("media"),
@@ -63,7 +91,7 @@ export const activityBaseSchema = z.object({
   project_id: idSchema.nullable().optional(),
   requester_id: idSchema.nullable().optional(),
   assignee_id: idSchema.nullable().optional(),
-  has_github: z.boolean().default(false),
+  has_github: z.preprocess(normalizeBooleanInput, z.boolean().default(false)),
   github_repo_url: nullableText,
   github_issue_number: nullableShortText,
   github_issue_url: nullableText,

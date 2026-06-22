@@ -47,6 +47,22 @@ function serializeTags(tags: unknown): string {
   return JSON.stringify(list);
 }
 
+function toDateValue(value: unknown) {
+  if (value === null || value === undefined || value === "") return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed;
+  }
+  return value;
+}
+
+function toDateOnlyValue(value: unknown) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string") return value;
+  return value.slice(0, 10);
+}
+
 export async function listProjects(
   pool: Pool,
   params: { limit: number; offset: number; status?: ProjectRow["status"] },
@@ -94,9 +110,9 @@ export async function createProject(
       input.parent_id ?? null,
       input.owner_id ?? null,
       input.status ?? "planejado",
-      input.start_date ?? null,
-      input.end_date_planned ?? null,
-      input.end_date_actual ?? null,
+      toDateOnlyValue(input.start_date),
+      toDateOnlyValue(input.end_date_planned),
+      toDateOnlyValue(input.end_date_actual),
       input.notes ?? null,
       createdBy,
     ],
@@ -118,9 +134,9 @@ export async function updateProject(pool: Pool, id: string, input: Record<string
       input.parent_id ?? null,
       input.owner_id ?? null,
       input.status ?? "planejado",
-      input.start_date ?? null,
-      input.end_date_planned ?? null,
-      input.end_date_actual ?? null,
+      toDateOnlyValue(input.start_date),
+      toDateOnlyValue(input.end_date_planned),
+      toDateOnlyValue(input.end_date_actual),
       input.notes ?? null,
       id,
     ],
@@ -283,9 +299,9 @@ export async function createActivity(
       input.status ?? "backlog",
       input.external_id ?? null,
       input.demand_code ?? null,
-      input.start_at ?? null,
-      input.due_at ?? null,
-      input.completed_at ?? null,
+      toDateValue(input.start_at),
+      toDateValue(input.due_at),
+      toDateValue(input.completed_at),
       input.estimated_hours ?? null,
       input.spent_hours ?? 0,
       input.priority ?? "media",
@@ -329,9 +345,9 @@ export async function updateActivity(pool: Pool, id: string, input: Record<strin
       input.status ?? "backlog",
       input.external_id ?? null,
       input.demand_code ?? null,
-      input.start_at ?? null,
-      input.due_at ?? null,
-      input.completed_at ?? null,
+      toDateValue(input.start_at),
+      toDateValue(input.due_at),
+      toDateValue(input.completed_at),
       input.estimated_hours ?? null,
       input.spent_hours ?? 0,
       input.priority ?? "media",
