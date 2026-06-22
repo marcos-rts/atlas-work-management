@@ -1,0 +1,407 @@
+import { randomUUID } from "node:crypto";
+import type { Pool, ResultSetHeader } from "mysql2/promise";
+import type { ActivityRow, DashboardSummary, ProjectRow, RequesterRow } from "./types.js";
+
+async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
+  const db = pool as unknown as {
+    query: (...args: unknown[]) => Promise<[unknown, unknown]>;
+    execute: (...args: unknown[]) => Promise<[unknown, unknown]>;
+  };
+  const [rows] = await db.query(sql, values);
+  return rows as T[];
+}
+
+async function execute(pool: Pool, sql: string, values: unknown[] = []) {
+  const db = pool as unknown as {
+    query: (...args: unknown[]) => Promise<[unknown, unknown]>;
+    execute: (...args: unknown[]) => Promise<[unknown, unknown]>;
+  };
+  return (await db.execute(sql, values)) as [ResultSetHeader, unknown[]];
+}
+
+async function queryCount(pool: Pool, sql: string, values: unknown[] = []) {
+  const rows = await queryRows<{ total?: number }>(pool, sql, values);
+  return Number(rows[0]?.total ?? 0);
+}
+
+function normalizeTags(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((tag): tag is string => typeof tag === "string");
+  }
+
+  if (typeof value === "string" && value.trim()) {
+    try {
+      return normalizeTags(JSON.parse(value));
+    } catch {
+      return [];
+    }
+  }
+
+  return [];
+}
+
+function serializeTags(tags: unknown): string {
+  const list = Array.isArray(tags)
+    ? tags.filter((tag): tag is string => typeof tag === "string")
+    : [];
+  return JSON.stringify(list);
+}
+
+export async function listProjects(
+  pool: Pool,
+  params: { limit: number; offset: number; status?: ProjectRow["status"] },
+) {
+  const where: string[] = [];
+  const values: unknown[] = [];
+
+  if (params.status) {
+    where.push("status = ?");
+    values.push(params.status);
+  }
+
+  const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const data = await queryRows<ProjectRow>(
+    pool,
+    `SELECT * FROM projects ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    [...values, params.limit, params.offset],
+  );
+  const total = await queryCount(
+    pool,
+    `SELECT COUNT(*) AS total FROM projects ${whereClause}`,
+    values,
+  );
+
+  return { data, total };
+}
+
+export async function createProject(
+  pool: Pool,
+  input: Record<string, unknown>,
+  createdBy: string | null,
+) {
+  const id = randomUUID();
+  await execute(
+    pool,
+    `INSERT INTO projects (
+      id, name, description, project_type, parent_id, owner_id, status,
+      start_date, end_date_planned, end_date_actual, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.name ?? null,
+      input.description ?? null,
+      input.project_type ?? null,
+      input.parent_id ?? null,
+      input.owner_id ?? null,
+      input.status ?? "planejado",
+      input.start_date ?? null,
+      input.end_date_planned ?? null,
+      input.end_date_actual ?? null,
+      input.notes ?? null,
+      createdBy,
+    ],
+  );
+  return id;
+}
+
+export async function updateProject(pool: Pool, id: string, input: Record<string, unknown>) {
+  const [result] = await execute(
+    pool,
+    `UPDATE projects SET
+      name = ?, description = ?, project_type = ?, parent_id = ?, owner_id = ?, status = ?,
+      start_date = ?, end_date_planned = ?, end_date_actual = ?, notes = ?
+    WHERE id = ?`,
+    [
+      input.name ?? null,
+      input.description ?? null,
+      input.project_type ?? null,
+      input.parent_id ?? null,
+      input.owner_id ?? null,
+      input.status ?? "planejado",
+      input.start_date ?? null,
+      input.end_date_planned ?? null,
+      input.end_date_actual ?? null,
+      input.notes ?? null,
+      id,
+    ],
+  );
+  return result.affectedRows;
+}
+
+export async function deleteProject(pool: Pool, id: string) {
+  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ?", [id]);
+  return result.affectedRows;
+}
+
+export async function listRequesters(
+  pool: Pool,
+  params: { limit: number; offset: number; search?: string },
+) {
+  const where: string[] = [];
+  const values: unknown[] = [];
+
+  if (params.search) {
+    where.push("name LIKE ?");
+    values.push(`%${params.search}%`);
+  }
+
+  const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const data = await queryRows<RequesterRow>(
+    pool,
+    `SELECT * FROM requesters ${whereClause} ORDER BY name ASC LIMIT ? OFFSET ?`,
+    [...values, params.limit, params.offset],
+  );
+  const total = await queryCount(
+    pool,
+    `SELECT COUNT(*) AS total FROM requesters ${whereClause}`,
+    values,
+  );
+
+  return { data, total };
+}
+
+export async function createRequester(
+  pool: Pool,
+  input: Record<string, unknown>,
+  createdBy: string | null,
+) {
+  const id = randomUUID();
+  await execute(
+    pool,
+    `INSERT INTO requesters (id, name, email, area, phone, notes, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.name ?? null,
+      input.email ?? null,
+      input.area ?? null,
+      input.phone ?? null,
+      input.notes ?? null,
+      createdBy,
+    ],
+  );
+  return id;
+}
+
+export async function updateRequester(pool: Pool, id: string, input: Record<string, unknown>) {
+  const [result] = await execute(
+    pool,
+    `UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ?`,
+    [
+      input.name ?? null,
+      input.email ?? null,
+      input.area ?? null,
+      input.phone ?? null,
+      input.notes ?? null,
+      id,
+    ],
+  );
+  return result.affectedRows;
+}
+
+export async function deleteRequester(pool: Pool, id: string) {
+  const [result] = await execute(pool, "DELETE FROM requesters WHERE id = ?", [id]);
+  return result.affectedRows;
+}
+
+export async function listActivities(
+  pool: Pool,
+  params: {
+    limit: number;
+    offset: number;
+    status?: ActivityRow["status"];
+    priority?: ActivityRow["priority"];
+    project_id?: string;
+    requester_id?: string;
+    search?: string;
+  },
+) {
+  const where: string[] = [];
+  const values: unknown[] = [];
+
+  if (params.status) {
+    where.push("status = ?");
+    values.push(params.status);
+  }
+  if (params.priority) {
+    where.push("priority = ?");
+    values.push(params.priority);
+  }
+  if (params.project_id) {
+    where.push("project_id = ?");
+    values.push(params.project_id);
+  }
+  if (params.requester_id) {
+    where.push("requester_id = ?");
+    values.push(params.requester_id);
+  }
+  if (params.search) {
+    where.push("name LIKE ?");
+    values.push(`%${params.search}%`);
+  }
+
+  const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const rows = await queryRows<ActivityRow>(
+    pool,
+    `SELECT * FROM activities ${whereClause} ORDER BY priority_score DESC, created_at DESC LIMIT ? OFFSET ?`,
+    [...values, params.limit, params.offset],
+  );
+  const data = rows.map((row) => ({ ...row, tags: normalizeTags(row.tags) }));
+  const total = await queryCount(
+    pool,
+    `SELECT COUNT(*) AS total FROM activities ${whereClause}`,
+    values,
+  );
+
+  return { data, total };
+}
+
+export async function createActivity(
+  pool: Pool,
+  input: Record<string, unknown>,
+  createdBy: string | null,
+) {
+  const id = randomUUID();
+  const tags = Array.isArray(input.tags)
+    ? input.tags.filter((tag): tag is string => typeof tag === "string")
+    : [];
+
+  await execute(
+    pool,
+    `INSERT INTO activities (
+      id, name, description, category, activity_type, status, external_id, demand_code,
+      start_at, due_at, completed_at, estimated_hours, spent_hours, priority, urgency, impact,
+      project_id, requester_id, assignee_id, has_github, github_repo_url, github_issue_number,
+      github_issue_url, github_pr_number, github_pr_url, tags, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.name ?? null,
+      input.description ?? null,
+      input.category ?? null,
+      input.activity_type ?? null,
+      input.status ?? "backlog",
+      input.external_id ?? null,
+      input.demand_code ?? null,
+      input.start_at ?? null,
+      input.due_at ?? null,
+      input.completed_at ?? null,
+      input.estimated_hours ?? null,
+      input.spent_hours ?? 0,
+      input.priority ?? "media",
+      input.urgency ?? "media",
+      input.impact ?? "medio",
+      input.project_id ?? null,
+      input.requester_id ?? null,
+      input.assignee_id ?? null,
+      input.has_github ? 1 : 0,
+      input.github_repo_url ?? null,
+      input.github_issue_number ?? null,
+      input.github_issue_url ?? null,
+      input.github_pr_number ?? null,
+      input.github_pr_url ?? null,
+      serializeTags(tags),
+      input.notes ?? null,
+      createdBy,
+    ],
+  );
+  return id;
+}
+
+export async function updateActivity(pool: Pool, id: string, input: Record<string, unknown>) {
+  const tags = Array.isArray(input.tags)
+    ? input.tags.filter((tag): tag is string => typeof tag === "string")
+    : [];
+
+  const [result] = await execute(
+    pool,
+    `UPDATE activities SET
+      name = ?, description = ?, category = ?, activity_type = ?, status = ?, external_id = ?, demand_code = ?,
+      start_at = ?, due_at = ?, completed_at = ?, estimated_hours = ?, spent_hours = ?, priority = ?, urgency = ?, impact = ?,
+      project_id = ?, requester_id = ?, assignee_id = ?, has_github = ?, github_repo_url = ?, github_issue_number = ?,
+      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, notes = ?
+    WHERE id = ?`,
+    [
+      input.name ?? null,
+      input.description ?? null,
+      input.category ?? null,
+      input.activity_type ?? null,
+      input.status ?? "backlog",
+      input.external_id ?? null,
+      input.demand_code ?? null,
+      input.start_at ?? null,
+      input.due_at ?? null,
+      input.completed_at ?? null,
+      input.estimated_hours ?? null,
+      input.spent_hours ?? 0,
+      input.priority ?? "media",
+      input.urgency ?? "media",
+      input.impact ?? "medio",
+      input.project_id ?? null,
+      input.requester_id ?? null,
+      input.assignee_id ?? null,
+      input.has_github ? 1 : 0,
+      input.github_repo_url ?? null,
+      input.github_issue_number ?? null,
+      input.github_issue_url ?? null,
+      input.github_pr_number ?? null,
+      input.github_pr_url ?? null,
+      serializeTags(tags),
+      input.notes ?? null,
+      id,
+    ],
+  );
+  return result.affectedRows;
+}
+
+export async function deleteActivity(pool: Pool, id: string) {
+  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ?", [id]);
+  return result.affectedRows;
+}
+
+export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary> {
+  const activityRows = await queryRows<{
+    total?: number;
+    abertas?: number;
+    em_andamento?: number;
+    concluidas?: number;
+    atrasadas?: number;
+  }>(
+    pool,
+    `SELECT
+      COUNT(*) AS total,
+      SUM(CASE WHEN status IN ('backlog', 'planejada') THEN 1 ELSE 0 END) AS abertas,
+      SUM(CASE WHEN status IN ('em_desenvolvimento', 'em_homologacao') THEN 1 ELSE 0 END) AS em_andamento,
+      SUM(CASE WHEN status = 'concluida' THEN 1 ELSE 0 END) AS concluidas,
+      SUM(CASE WHEN due_at IS NOT NULL AND due_at < NOW() AND status <> 'concluida' THEN 1 ELSE 0 END) AS atrasadas
+    FROM activities`,
+  );
+
+  const projectRows = await queryRows<{
+    total?: number;
+    ativos?: number;
+    concluidos?: number;
+  }>(
+    pool,
+    `SELECT
+      COUNT(*) AS total,
+      SUM(CASE WHEN status IN ('planejado', 'em_andamento', 'pausado') THEN 1 ELSE 0 END) AS ativos,
+      SUM(CASE WHEN status = 'concluido' THEN 1 ELSE 0 END) AS concluidos
+    FROM projects`,
+  );
+
+  return {
+    activities: {
+      total: Number(activityRows[0]?.total ?? 0),
+      abertas: Number(activityRows[0]?.abertas ?? 0),
+      em_andamento: Number(activityRows[0]?.em_andamento ?? 0),
+      concluidas: Number(activityRows[0]?.concluidas ?? 0),
+      atrasadas: Number(activityRows[0]?.atrasadas ?? 0),
+    },
+    projects: {
+      total: Number(projectRows[0]?.total ?? 0),
+      ativos: Number(projectRows[0]?.ativos ?? 0),
+      concluidos: Number(projectRows[0]?.concluidos ?? 0),
+    },
+  };
+}

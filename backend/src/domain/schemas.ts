@@ -1,0 +1,95 @@
+import { z } from "zod";
+
+const idSchema = z.string().uuid();
+const nullableText = z.string().trim().max(5000).nullable().optional();
+const nullableShortText = z.string().trim().max(255).nullable().optional();
+
+export const projectStatusSchema = z.enum([
+  "planejado",
+  "em_andamento",
+  "pausado",
+  "concluido",
+  "cancelado",
+]);
+export const activityStatusSchema = z.enum([
+  "backlog",
+  "planejada",
+  "em_desenvolvimento",
+  "em_homologacao",
+  "bloqueada",
+  "concluida",
+  "cancelada",
+]);
+export const prioritySchema = z.enum(["baixa", "media", "alta", "critica"]);
+export const impactSchema = z.enum(["baixo", "medio", "alto", "critico"]);
+
+export const projectBaseSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  description: nullableText,
+  project_type: nullableShortText,
+  parent_id: idSchema.nullable().optional(),
+  owner_id: idSchema.nullable().optional(),
+  status: projectStatusSchema.default("planejado"),
+  start_date: z.string().date().nullable().optional(),
+  end_date_planned: z.string().date().nullable().optional(),
+  end_date_actual: z.string().date().nullable().optional(),
+  notes: nullableText,
+});
+
+export const requesterBaseSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  email: z.string().trim().email().max(255).nullable().optional(),
+  area: z.string().trim().max(120).nullable().optional(),
+  phone: z.string().trim().max(40).nullable().optional(),
+  notes: nullableText,
+});
+
+export const activityBaseSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  description: nullableText,
+  category: nullableShortText,
+  activity_type: nullableShortText,
+  status: activityStatusSchema.default("backlog"),
+  external_id: nullableShortText,
+  demand_code: nullableShortText,
+  start_at: z.string().datetime().nullable().optional(),
+  due_at: z.string().datetime().nullable().optional(),
+  completed_at: z.string().datetime().nullable().optional(),
+  estimated_hours: z.coerce.number().positive().max(999999).nullable().optional(),
+  spent_hours: z.coerce.number().min(0).max(999999).default(0),
+  priority: prioritySchema.default("media"),
+  urgency: prioritySchema.default("media"),
+  impact: impactSchema.default("medio"),
+  project_id: idSchema.nullable().optional(),
+  requester_id: idSchema.nullable().optional(),
+  assignee_id: idSchema.nullable().optional(),
+  has_github: z.boolean().default(false),
+  github_repo_url: nullableText,
+  github_issue_number: nullableShortText,
+  github_issue_url: nullableText,
+  github_pr_number: nullableShortText,
+  github_pr_url: nullableText,
+  tags: z.array(z.string().trim().min(1).max(64)).default([]),
+  notes: nullableText,
+});
+
+export const paginationSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const listProjectsQuerySchema = paginationSchema.extend({
+  status: projectStatusSchema.optional(),
+});
+
+export const listRequestersQuerySchema = paginationSchema.extend({
+  search: z.string().trim().max(255).optional(),
+});
+
+export const listActivitiesQuerySchema = paginationSchema.extend({
+  status: activityStatusSchema.optional(),
+  priority: prioritySchema.optional(),
+  project_id: idSchema.optional(),
+  requester_id: idSchema.optional(),
+  search: z.string().trim().max(255).optional(),
+});
