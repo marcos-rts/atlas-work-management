@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { z } from "zod";
+
+dotenv.config({ path: "backend/.env" });
+dotenv.config();
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
@@ -12,11 +16,25 @@ const envSchema = z.object({
 
 const parsed = envSchema.parse(process.env);
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:8080",
+  "http://127.0.0.1:8080",
+  "http://localhost:8081",
+  "http://127.0.0.1:8081",
+]
+  ;
+
 export const env = {
   ...parsed,
   ALLOWED_ORIGINS: parsed.CORS_ORIGIN
     ? parsed.CORS_ORIGIN.split(",")
         .map((origin) => origin.trim())
         .filter(Boolean)
-    : ["http://localhost:5173"],
+    : DEFAULT_ALLOWED_ORIGINS,
 };
