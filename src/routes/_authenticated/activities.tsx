@@ -1,44 +1,85 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import {
+  listActivities,
+  listProjects,
+  listRequesters,
+  createActivity,
+  updateActivity,
+  deleteActivity,
+  type Activity,
+} from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, KanbanSquare, ListIcon, GitBranch, ExternalLink } from "lucide-react";
+import { Plus, Pencil, Trash2, KanbanSquare, ListIcon, GitBranch } from "lucide-react";
 import {
-  ACTIVITY_STATUSES, PRIORITIES, IMPACTS, KANBAN_COLUMNS,
-  STATUS_COLORS, PRIORITY_COLORS, labelOf,
+  ACTIVITY_STATUSES,
+  PRIORITIES,
+  IMPACTS,
+  KANBAN_COLUMNS,
+  STATUS_COLORS,
+  PRIORITY_COLORS,
+  labelOf,
 } from "@/lib/constants";
 import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/error-message";
 
 export const Route = createFileRoute("/_authenticated/activities")({
-  head: () => ({ meta: [{ title: "Atividades — Atlas" }] }),
+  head: () => ({ meta: [{ title: "Atividades - Atlas" }] }),
   component: ActivitiesPage,
 });
 
-type Activity = {
-  id: string; name: string; description: string | null; category: string | null;
-  activity_type: string | null; status: string; external_id: string | null;
-  demand_code: string | null; start_at: string | null; due_at: string | null;
-  completed_at: string | null; estimated_hours: number | null; spent_hours: number | null;
-  priority: string; urgency: string; impact: string; priority_score: number | null;
-  project_id: string | null; requester_id: string | null; assignee_id: string | null;
-  has_github: boolean | null; github_repo_url: string | null;
-  github_issue_number: string | null; github_issue_url: string | null;
-  github_pr_number: string | null; github_pr_url: string | null;
-  tags: string[] | null; notes: string | null;
+type ActivityFormValues = {
+  name: string;
+  description: string;
+  category: string;
+  activity_type: string;
+  status: string;
+  external_id: string;
+  demand_code: string;
+  start_at: string;
+  due_at: string;
+  completed_at: string;
+  estimated_hours: string;
+  spent_hours: string;
+  priority: string;
+  urgency: string;
+  impact: string;
+  project_id: string;
+  requester_id: string;
+  assignee_id: string;
+  has_github: boolean;
+  github_repo_url: string;
+  github_issue_number: string;
+  github_issue_url: string;
+  github_pr_number: string;
+  github_pr_url: string;
+  tags: string;
+  notes: string;
 };
 
 function ActivitiesPage() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Activity | null>(null);
@@ -48,64 +89,88 @@ function ActivitiesPage() {
 
   const { data: activities = [] } = useQuery({
     queryKey: ["activities"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("activities").select("*").order("priority_score", { ascending: false });
-      if (error) throw error;
-      return data as Activity[];
-    },
+    queryFn: listActivities,
   });
 
   const { data: projects = [] } = useQuery({
     queryKey: ["projects-min"],
-    queryFn: async () => (await supabase.from("projects").select("id,name")).data ?? [],
+    queryFn: listProjects,
   });
 
   const { data: requesters = [] } = useQuery({
     queryKey: ["requesters-min"],
-    queryFn: async () => (await supabase.from("requesters").select("id,name")).data ?? [],
+    queryFn: listRequesters,
   });
 
-  const filtered = useMemo(() => activities.filter((a) => {
-    if (filterStatus !== "all" && a.status !== filterStatus) return false;
-    if (filterPriority !== "all" && a.priority !== filterPriority) return false;
-    if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  }), [activities, filterStatus, filterPriority, search]);
+  const filtered = useMemo(
+    () =>
+      activities.filter((a) => {
+        if (filterStatus !== "all" && a.status !== filterStatus) return false;
+        if (filterPriority !== "all" && a.priority !== filterPriority) return false;
+        if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+        return true;
+      }),
+    [activities, filterStatus, filterPriority, search],
+  );
 
   const upsert = useMutation({
-    mutationFn: async (form: any) => {
-      const payload = { ...form };
-      if (form.status === "concluida" && !form.completed_at) payload.completed_at = new Date().toISOString();
+    mutationFn: async (form: ActivityFormValues) => {
+      const payload = {
+        ...form,
+        project_id: form.project_id || null,
+        requester_id: form.requester_id || null,
+        assignee_id: form.assignee_id || null,
+        tags: form.tags || [],
+        start_at: form.start_at || null,
+        due_at: form.due_at || null,
+        completed_at: form.completed_at || null,
+        estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
+        spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
+      };
+      if (payload.status === "concluida" && !payload.completed_at) {
+        payload.completed_at = new Date().toISOString();
+      }
       if (editing) {
-        const { error } = await supabase.from("activities").update(payload).eq("id", editing.id);
-        if (error) throw error;
+        await updateActivity(editing.id, payload);
       } else {
-        const { error } = await supabase.from("activities").insert({ ...payload, created_by: user!.id });
-        if (error) throw error;
+        await createActivity(payload);
       }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["activities"] });
-      setOpen(false); setEditing(null); toast.success("Salvo");
+      setOpen(false);
+      setEditing(null);
+      toast.success("Salvo");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const patch: any = { status };
-      if (status === "concluida") patch.completed_at = new Date().toISOString();
-      const { error } = await supabase.from("activities").update(patch).eq("id", id);
-      if (error) throw error;
+      const current = activities.find((item) => item.id === id);
+      if (!current) return;
+      await updateActivity(id, {
+        ...current,
+        status,
+        completed_at:
+          status === "concluida"
+            ? current.completed_at || new Date().toISOString()
+            : current.completed_at,
+      });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["activities"] }),
-    onError: (e: any) => toast.error(e.message),
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("activities").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["activities"] }); toast.success("Removida"); },
-    onError: (e: any) => toast.error(e.message),
+    mutationFn: async (id: string) => {
+      await deleteActivity(id);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["activities"] });
+      toast.success("Removida");
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   function onDrop(e: React.DragEvent, status: string) {
@@ -121,36 +186,80 @@ function ActivitiesPage() {
           <h1 className="font-display text-2xl font-semibold tracking-tight">Atividades</h1>
           <p className="text-sm text-muted-foreground">Gerencie, priorize e acompanhe demandas.</p>
         </div>
-        <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
-          <DialogTrigger asChild><Button><Plus className="mr-1.5 h-4 w-4" />Nova atividade</Button></DialogTrigger>
+        <Dialog
+          open={open}
+          onOpenChange={(v) => {
+            setOpen(v);
+            if (!v) setEditing(null);
+          }}
+        >
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-1.5 h-4 w-4" />
+              Nova atividade
+            </Button>
+          </DialogTrigger>
           <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>{editing ? "Editar atividade" : "Nova atividade"}</DialogTitle></DialogHeader>
-            <ActivityForm initial={editing ?? undefined} projects={projects} requesters={requesters}
-              onSubmit={(v) => upsert.mutate(v)} loading={upsert.isPending} />
+            <DialogHeader>
+              <DialogTitle>{editing ? "Editar atividade" : "Nova atividade"}</DialogTitle>
+            </DialogHeader>
+            <ActivityForm
+              initial={editing ?? undefined}
+              projects={projects}
+              requesters={requesters}
+              onSubmit={(v) => upsert.mutate(v)}
+              loading={upsert.isPending}
+            />
           </DialogContent>
         </Dialog>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs value={view} onValueChange={(v) => setView(v as any)}>
+        <Tabs
+          value={view}
+          onValueChange={(v) => setView(v === "kanban" || v === "list" ? v : "kanban")}
+        >
           <TabsList>
-            <TabsTrigger value="kanban"><KanbanSquare className="mr-1.5 h-3.5 w-3.5" />Kanban</TabsTrigger>
-            <TabsTrigger value="list"><ListIcon className="mr-1.5 h-3.5 w-3.5" />Lista</TabsTrigger>
+            <TabsTrigger value="kanban">
+              <KanbanSquare className="mr-1.5 h-3.5 w-3.5" />
+              Kanban
+            </TabsTrigger>
+            <TabsTrigger value="list">
+              <ListIcon className="mr-1.5 h-3.5 w-3.5" />
+              Lista
+            </TabsTrigger>
           </TabsList>
         </Tabs>
-        <Input placeholder="Buscar…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-9 w-48" />
+        <Input
+          placeholder="Buscar..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-9 w-48"
+        />
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="h-9 w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos os status</SelectItem>
-            {ACTIVITY_STATUSES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+            {ACTIVITY_STATUSES.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={filterPriority} onValueChange={setFilterPriority}>
-          <SelectTrigger className="h-9 w-40"><SelectValue placeholder="Prioridade" /></SelectTrigger>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Prioridade" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas prioridades</SelectItem>
-            {PRIORITIES.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+            {PRIORITIES.map((p) => (
+              <SelectItem key={p.value} value={p.value}>
+                {p.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -160,26 +269,45 @@ function ActivitiesPage() {
           {KANBAN_COLUMNS.map((col) => {
             const items = filtered.filter((a) => a.status === col);
             return (
-              <div key={col}
+              <div
+                key={col}
                 className="rounded-lg border border-border bg-card/50 min-h-[200px]"
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => onDrop(e, col)}>
+                onDrop={(e) => onDrop(e, col)}
+              >
                 <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{labelOf(ACTIVITY_STATUSES, col)}</div>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">{items.length}</span>
+                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {labelOf(ACTIVITY_STATUSES, col)}
+                  </div>
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                    {items.length}
+                  </span>
                 </div>
                 <div className="p-2 space-y-2">
                   {items.map((a) => (
-                    <div key={a.id}
+                    <div
+                      key={a.id}
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData("text/plain", a.id)}
-                      onClick={() => { setEditing(a); setOpen(true); }}
-                      className="cursor-grab rounded-md border border-border bg-card p-2.5 hover:border-primary/40 transition-colors active:cursor-grabbing">
+                      onClick={() => {
+                        setEditing(a);
+                        setOpen(true);
+                      }}
+                      className="cursor-grab rounded-md border border-border bg-card p-2.5 hover:border-primary/40 transition-colors active:cursor-grabbing"
+                    >
                       <div className="text-sm font-medium leading-snug">{a.name}</div>
-                      {a.category && <div className="mt-1 text-[10px] text-muted-foreground">{a.category}</div>}
+                      {a.category && (
+                        <div className="mt-1 text-[10px] text-muted-foreground">{a.category}</div>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-1">
-                        <Badge className={`text-[10px] ${PRIORITY_COLORS[a.priority]} border-0`}>{labelOf(PRIORITIES, a.priority)}</Badge>
-                        {a.priority_score != null && <span className="text-[10px] text-muted-foreground tabular-nums">★ {a.priority_score}</span>}
+                        <Badge className={`text-[10px] ${PRIORITY_COLORS[a.priority]} border-0`}>
+                          {labelOf(PRIORITIES, a.priority)}
+                        </Badge>
+                        {a.priority_score != null && (
+                          <span className="text-[10px] text-muted-foreground tabular-nums">
+                            ★ {a.priority_score}
+                          </span>
+                        )}
                         {a.has_github && <GitBranch className="h-3 w-3 text-muted-foreground" />}
                       </div>
                     </div>
@@ -207,19 +335,56 @@ function ActivitiesPage() {
                 <tr key={a.id} className="border-t border-border hover:bg-muted/20">
                   <td className="px-3 py-2">
                     <div className="font-medium">{a.name}</div>
-                    {a.category && <div className="text-[10px] text-muted-foreground">{a.category}</div>}
+                    {a.category && (
+                      <div className="text-[10px] text-muted-foreground">{a.category}</div>
+                    )}
                   </td>
-                  <td className="px-3 py-2"><Badge className={`${STATUS_COLORS[a.status]} border-0 text-[10px]`}>{labelOf(ACTIVITY_STATUSES, a.status)}</Badge></td>
-                  <td className="px-3 py-2"><Badge className={`${PRIORITY_COLORS[a.priority]} border-0 text-[10px]`}>{labelOf(PRIORITIES, a.priority)}</Badge></td>
+                  <td className="px-3 py-2">
+                    <Badge className={`${STATUS_COLORS[a.status]} border-0 text-[10px]`}>
+                      {labelOf(ACTIVITY_STATUSES, a.status)}
+                    </Badge>
+                  </td>
+                  <td className="px-3 py-2">
+                    <Badge className={`${PRIORITY_COLORS[a.priority]} border-0 text-[10px]`}>
+                      {labelOf(PRIORITIES, a.priority)}
+                    </Badge>
+                  </td>
                   <td className="px-3 py-2 tabular-nums text-xs">{a.priority_score ?? "—"}</td>
-                  <td className="px-3 py-2 text-xs text-muted-foreground">{a.due_at ? new Date(a.due_at).toLocaleDateString() : "—"}</td>
+                  <td className="px-3 py-2 text-xs text-muted-foreground">
+                    {a.due_at ? new Date(a.due_at).toLocaleDateString() : "—"}
+                  </td>
                   <td className="px-3 py-2 text-right">
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditing(a); setOpen(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => { if (confirm("Excluir?")) del.mutate(a.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7"
+                      onClick={() => {
+                        setEditing(a);
+                        setOpen(true);
+                      }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-7 w-7 text-destructive"
+                      onClick={() => {
+                        if (confirm("Excluir?")) del.mutate(a.id);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && <tr><td colSpan={6} className="px-3 py-12 text-center text-sm text-muted-foreground">Nenhuma atividade.</td></tr>}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-12 text-center text-sm text-muted-foreground">
+                    Nenhuma atividade.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -228,11 +393,18 @@ function ActivitiesPage() {
   );
 }
 
-function ActivityForm({ initial, projects, requesters, onSubmit, loading }: {
+function ActivityForm({
+  initial,
+  projects,
+  requesters,
+  onSubmit,
+  loading,
+}: {
   initial?: Activity;
   projects: { id: string; name: string }[];
   requesters: { id: string; name: string }[];
-  onSubmit: (v: any) => void; loading: boolean;
+  onSubmit: (v: ActivityFormValues) => void;
+  loading: boolean;
 }) {
   const [form, setForm] = useState({
     name: initial?.name ?? "",
@@ -244,6 +416,7 @@ function ActivityForm({ initial, projects, requesters, onSubmit, loading }: {
     demand_code: initial?.demand_code ?? "",
     start_at: initial?.start_at ? initial.start_at.slice(0, 16) : "",
     due_at: initial?.due_at ? initial.due_at.slice(0, 16) : "",
+    completed_at: initial?.completed_at ? initial.completed_at.slice(0, 16) : "",
     estimated_hours: initial?.estimated_hours ?? "",
     spent_hours: initial?.spent_hours ?? "",
     priority: initial?.priority ?? "media",
@@ -251,118 +424,298 @@ function ActivityForm({ initial, projects, requesters, onSubmit, loading }: {
     impact: initial?.impact ?? "medio",
     project_id: initial?.project_id ?? "",
     requester_id: initial?.requester_id ?? "",
+    assignee_id: initial?.assignee_id ?? "",
     has_github: initial?.has_github ?? false,
     github_repo_url: initial?.github_repo_url ?? "",
     github_issue_number: initial?.github_issue_number ?? "",
     github_issue_url: initial?.github_issue_url ?? "",
     github_pr_number: initial?.github_pr_number ?? "",
     github_pr_url: initial?.github_pr_url ?? "",
+    tags: initial?.tags?.join(", ") ?? "",
     notes: initial?.notes ?? "",
   });
 
   return (
-    <form onSubmit={(e) => {
-      e.preventDefault();
-      onSubmit({
-        ...form,
-        project_id: form.project_id || null,
-        requester_id: form.requester_id || null,
-        start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
-        due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
-        estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
-        spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
-      });
-    }} className="space-y-3">
-      <div><Label>Nome*</Label><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
-      <div><Label>Descrição</Label><Textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit({
+          ...form,
+          project_id: form.project_id || null,
+          requester_id: form.requester_id || null,
+          assignee_id: form.assignee_id || null,
+          tags: form.tags
+            ? form.tags
+                .split(",")
+                .map((tag) => tag.trim())
+                .filter(Boolean)
+            : [],
+          start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
+          due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
+          completed_at: form.completed_at ? new Date(form.completed_at).toISOString() : null,
+          estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
+          spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
+        });
+      }}
+      className="space-y-3"
+    >
+      <div>
+        <Label>Nome*</Label>
+        <Input
+          required
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+      </div>
+      <div>
+        <Label>Descrição</Label>
+        <Textarea
+          rows={2}
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+        />
+      </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div><Label>Categoria</Label><Input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} /></div>
-        <div><Label>Tipo</Label><Input value={form.activity_type} onChange={(e) => setForm({ ...form, activity_type: e.target.value })} /></div>
-        <div><Label>Status</Label>
+        <div>
+          <Label>Categoria</Label>
+          <Input
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Tipo</Label>
+          <Input
+            value={form.activity_type}
+            onChange={(e) => setForm({ ...form, activity_type: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Status</Label>
           <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{ACTIVITY_STATUSES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ACTIVITY_STATUSES.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div><Label>ID Externo</Label><Input value={form.external_id} onChange={(e) => setForm({ ...form, external_id: e.target.value })} /></div>
-        <div><Label>Código Demanda</Label><Input value={form.demand_code} onChange={(e) => setForm({ ...form, demand_code: e.target.value })} /></div>
-        <div><Label>Projeto</Label>
-          <Select value={form.project_id || "none"} onValueChange={(v) => setForm({ ...form, project_id: v === "none" ? "" : v })}>
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+        <div>
+          <Label>ID Externo</Label>
+          <Input
+            value={form.external_id}
+            onChange={(e) => setForm({ ...form, external_id: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Código Demanda</Label>
+          <Input
+            value={form.demand_code}
+            onChange={(e) => setForm({ ...form, demand_code: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Projeto</Label>
+          <Select
+            value={form.project_id || "none"}
+            onValueChange={(v) => setForm({ ...form, project_id: v === "none" ? "" : v })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">— Nenhum —</SelectItem>
-              {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+              {projects.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div><Label>Início</Label><Input type="datetime-local" value={form.start_at} onChange={(e) => setForm({ ...form, start_at: e.target.value })} /></div>
-        <div><Label>Prazo</Label><Input type="datetime-local" value={form.due_at} onChange={(e) => setForm({ ...form, due_at: e.target.value })} /></div>
+        <div>
+          <Label>Início</Label>
+          <Input
+            type="datetime-local"
+            value={form.start_at}
+            onChange={(e) => setForm({ ...form, start_at: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Prazo</Label>
+          <Input
+            type="datetime-local"
+            value={form.due_at}
+            onChange={(e) => setForm({ ...form, due_at: e.target.value })}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div><Label>Horas estimadas</Label><Input type="number" step="0.5" value={form.estimated_hours} onChange={(e) => setForm({ ...form, estimated_hours: e.target.value as any })} /></div>
-        <div><Label>Horas gastas</Label><Input type="number" step="0.5" value={form.spent_hours} onChange={(e) => setForm({ ...form, spent_hours: e.target.value as any })} /></div>
+        <div>
+          <Label>Horas estimadas</Label>
+          <Input
+            type="number"
+            step="0.5"
+            value={form.estimated_hours}
+            onChange={(e) => setForm({ ...form, estimated_hours: e.target.value })}
+          />
+        </div>
+        <div>
+          <Label>Horas gastas</Label>
+          <Input
+            type="number"
+            step="0.5"
+            value={form.spent_hours}
+            onChange={(e) => setForm({ ...form, spent_hours: e.target.value })}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <div><Label>Prioridade</Label>
+        <div>
+          <Label>Prioridade</Label>
           <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRIORITIES.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
-        <div><Label>Urgência</Label>
+        <div>
+          <Label>Urgência</Label>
           <Select value={form.urgency} onValueChange={(v) => setForm({ ...form, urgency: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRIORITIES.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
-        <div><Label>Impacto</Label>
+        <div>
+          <Label>Impacto</Label>
           <Select value={form.impact} onValueChange={(v) => setForm({ ...form, impact: v })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{IMPACTS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {IMPACTS.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
         </div>
       </div>
 
-      <div><Label>Solicitante</Label>
-        <Select value={form.requester_id || "none"} onValueChange={(v) => setForm({ ...form, requester_id: v === "none" ? "" : v })}>
-          <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+      <div>
+        <Label>Solicitante</Label>
+        <Select
+          value={form.requester_id || "none"}
+          onValueChange={(v) => setForm({ ...form, requester_id: v === "none" ? "" : v })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="—" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">— Nenhum —</SelectItem>
-            {requesters.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+            {requesters.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-2 rounded-lg border border-border p-3">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={form.has_github} onChange={(e) => setForm({ ...form, has_github: e.target.checked })} />
+          <input
+            type="checkbox"
+            checked={form.has_github}
+            onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
+          />
           <GitBranch className="h-3.5 w-3.5" /> Possui repositório GitHub
         </label>
         {form.has_github && (
           <div className="space-y-2 pt-2">
-            <Input placeholder="URL do repositório" value={form.github_repo_url} onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })} />
+            <Input
+              placeholder="URL do repositório"
+              value={form.github_repo_url}
+              onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+            />
             <div className="grid grid-cols-2 gap-2">
-              <Input placeholder="Nº Issue" value={form.github_issue_number} onChange={(e) => setForm({ ...form, github_issue_number: e.target.value })} />
-              <Input placeholder="URL Issue" value={form.github_issue_url} onChange={(e) => setForm({ ...form, github_issue_url: e.target.value })} />
-              <Input placeholder="Nº PR" value={form.github_pr_number} onChange={(e) => setForm({ ...form, github_pr_number: e.target.value })} />
-              <Input placeholder="URL PR" value={form.github_pr_url} onChange={(e) => setForm({ ...form, github_pr_url: e.target.value })} />
+              <Input
+                placeholder="Nº Issue"
+                value={form.github_issue_number}
+                onChange={(e) => setForm({ ...form, github_issue_number: e.target.value })}
+              />
+              <Input
+                placeholder="URL Issue"
+                value={form.github_issue_url}
+                onChange={(e) => setForm({ ...form, github_issue_url: e.target.value })}
+              />
+              <Input
+                placeholder="Nº PR"
+                value={form.github_pr_number}
+                onChange={(e) => setForm({ ...form, github_pr_number: e.target.value })}
+              />
+              <Input
+                placeholder="URL PR"
+                value={form.github_pr_url}
+                onChange={(e) => setForm({ ...form, github_pr_url: e.target.value })}
+              />
             </div>
           </div>
         )}
       </div>
 
-      <div><Label>Observações</Label><Textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
+      <div>
+        <Label>Tags</Label>
+        <Input
+          placeholder="tag1, tag2"
+          value={form.tags}
+          onChange={(e) => setForm({ ...form, tags: e.target.value })}
+        />
+      </div>
+      <div>
+        <Label>Observações</Label>
+        <Textarea
+          rows={3}
+          value={form.notes}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+        />
+      </div>
 
-      <DialogFooter><Button type="submit" disabled={loading}>{initial ? "Salvar" : "Criar atividade"}</Button></DialogFooter>
+      <DialogFooter>
+        <Button type="submit" disabled={loading}>
+          {initial ? "Salvar" : "Criar atividade"}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }
