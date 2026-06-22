@@ -208,7 +208,7 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - O scaffold inicial do backend vive em `backend/`.
 - Execute `npm run backend:dev` para subir a API local com healthcheck.
 - O front já consome a API própria via `src/integrations/api/*`.
-- Configure `VITE_API_BASE_URL` se o front não estiver rodando no mesmo host da API.
+- O front usa `/api` por padrão no dev com proxy. Se precisar chamar a API direto, ajuste `VITE_API_BASE_URL`.
 
 ## Auth Própria
 
@@ -222,6 +222,33 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - Resumo executivo em `GET /api/dashboard/summary`.
 - O front atualmente consome esses endpoints diretamente nas telas principais.
 - Detalhes em `docs/backend/domain-api.md`.
+
+## Uso Local
+
+### Subir o backend
+
+1. Garanta que `backend/.env` esteja configurado com `DATABASE_URL`, `JWT_SECRET` e `CORS_ORIGIN`.
+2. Rode `npm run backend:dev`.
+3. Verifique `GET /api/health` e `GET /api/ready`.
+
+### Subir o front
+
+1. Use `VITE_API_BASE_URL=/api` no `.env` do front.
+2. Rode `npm run dev`.
+3. A interface vai chamar a API por proxy local no mesmo origin do Vite.
+
+### Testar atividade
+
+- O formulário de atividade usa `datetime-local` e o front converte para ISO antes de enviar.
+- A API também aceita `datetime-local` cru, ISO 8601 e `null` nas datas `start_at`, `due_at` e `completed_at`.
+- Se a atividade for `concluida`, `completed_at` pode ser preenchido automaticamente pelo front ou pela API.
+
+### Smoke test
+
+- Cadastrar usuário em `/auth/register`.
+- Fazer login em `/auth/login`.
+- Criar uma atividade em `/activities`.
+- Confirmar que a lista e o dashboard refletem o novo registro.
 
 ## Commit Guidado
 
