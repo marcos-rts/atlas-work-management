@@ -62,6 +62,7 @@ React/TanStack Start
 - Healthcheck disponível em `GET /api/health` e ready-check em `GET /api/ready`.
 - Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
 - Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
+- CRUD REST inicial de projects, requesters, activities e dashboard summary já existe no backend.
 - Front ainda continua apontando para Supabase até a Fase 5.
 
 ## Fases da migração
