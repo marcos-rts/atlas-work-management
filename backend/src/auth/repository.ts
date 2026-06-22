@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import type { AppRole, AuthUser } from "./types.js";
 
 export type UserRow = RowDataPacket & {
@@ -32,7 +32,7 @@ export type SessionRow = RowDataPacket & {
   revoked_at: Date | null;
 };
 
-export async function findUserByEmail(pool: Pool, email: string) {
+export async function findUserByEmail(pool: DbSession, email: string) {
   const [rows] = await pool.execute<UserRow[]>(
     "SELECT id, email, password_hash, full_name, avatar_url, area, phone FROM users WHERE email = ? LIMIT 1",
     [email.toLowerCase()],
@@ -40,7 +40,7 @@ export async function findUserByEmail(pool: Pool, email: string) {
   return rows[0] ?? null;
 }
 
-export async function findUserById(pool: Pool, userId: string) {
+export async function findUserById(pool: DbSession, userId: string) {
   const [rows] = await pool.execute<UserProfileRow[]>(
     "SELECT id, email, full_name, avatar_url, area, phone FROM users WHERE id = ? LIMIT 1",
     [userId],
@@ -48,7 +48,7 @@ export async function findUserById(pool: Pool, userId: string) {
   return rows[0] ?? null;
 }
 
-export async function findRolesByUserId(pool: Pool, userId: string) {
+export async function findRolesByUserId(pool: DbSession, userId: string) {
   const [rows] = await pool.execute<RoleRow[]>(
     "SELECT role FROM user_roles WHERE user_id = ? ORDER BY role ASC",
     [userId],
@@ -56,7 +56,7 @@ export async function findRolesByUserId(pool: Pool, userId: string) {
   return rows.map((row) => row.role);
 }
 
-export async function findSessionById(pool: Pool, sessionId: string) {
+export async function findSessionById(pool: DbSession, sessionId: string) {
   const [rows] = await pool.execute<SessionRow[]>(
     "SELECT id, user_id, expires_at, revoked_at FROM sessions WHERE id = ? LIMIT 1",
     [sessionId],
@@ -64,46 +64,43 @@ export async function findSessionById(pool: Pool, sessionId: string) {
   return rows[0] ?? null;
 }
 
+type DbSession = Pick<Pool | PoolConnection, "execute">;
+
 export async function createUserWithProfileAndRole(
-  pool: Pool,
+  pool: DbSession & {
+    beginTransaction(): Promise<void>;
+    commit(): Promise<void>;
+    rollback(): Promise<void>;
+    release(): void;
+  },
   input: {
     email: string;
     passwordHash: string;
     fullName: string;
   },
 ) {
-  const connection = await pool.getConnection();
-  try {
-    await connection.beginTransaction();
-    const userId = randomUUID();
+  const userId = randomUUID();
 
-    await connection.execute<ResultSetHeader>(
-      "INSERT INTO users (id, email, password_hash, full_name) VALUES (?, ?, ?, ?)",
-      [userId, input.email.toLowerCase(), input.passwordHash, input.fullName],
-    );
+  await pool.execute<ResultSetHeader>(
+    "INSERT INTO users (id, email, password_hash, full_name) VALUES (?, ?, ?, ?)",
+    [userId, input.email.toLowerCase(), input.passwordHash, input.fullName],
+  );
 
-    await connection.execute<ResultSetHeader>(
-      "INSERT INTO profiles (id, full_name) VALUES (?, ?)",
-      [userId, input.fullName],
-    );
+  await pool.execute<ResultSetHeader>("INSERT INTO profiles (id, full_name) VALUES (?, ?)", [
+    userId,
+    input.fullName,
+  ]);
 
-    await connection.execute<ResultSetHeader>(
-      "INSERT INTO user_roles (user_id, role) VALUES (?, 'usuario')",
-      [userId],
-    );
+  await pool.execute<ResultSetHeader>(
+    "INSERT INTO user_roles (user_id, role) VALUES (?, 'usuario')",
+    [userId],
+  );
 
-    await connection.commit();
-    return userId;
-  } catch (error) {
-    await connection.rollback();
-    throw error;
-  } finally {
-    connection.release();
-  }
+  return userId;
 }
 
 export async function createSession(
-  pool: Pool,
+  pool: DbSession,
   input: {
     userId: string;
     expiresAt: Date;
@@ -117,14 +114,14 @@ export async function createSession(
   return sessionId;
 }
 
-export async function revokeSession(pool: Pool, sessionId: string) {
+export async function revokeSession(pool: DbSession, sessionId: string) {
   await pool.execute<ResultSetHeader>(
     "UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND revoked_at IS NULL",
     [sessionId],
   );
 }
 
-export async function buildAuthUser(pool: Pool, userId: string): Promise<AuthUser | null> {
+export async function buildAuthUser(pool: DbSession, userId: string): Promise<AuthUser | null> {
   const user = await findUserById(pool, userId);
   if (!user) return null;
 
