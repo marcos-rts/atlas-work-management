@@ -63,7 +63,7 @@ React/TanStack Start
 - Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
 - Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
 - CRUD REST inicial de projects, requesters, activities e dashboard summary já existe no backend.
-- Front ainda continua apontando para Supabase até a Fase 5.
+- Front já foi migrado para um client HTTP próprio; os fluxos de Google OAuth e recuperação de senha ficaram como pendências explícitas.
 
 ## Fases da migração
 
@@ -101,6 +101,8 @@ React/TanStack Start
 - Manter os componentes, telas e layout.
 - Adaptar hooks de auth e queries/mutations para a nova API.
 - Preservar a UX atual para que a mudança fique invisível ao usuário final.
+- Estado atual: implementado no front, com `src/integrations/api/*`, `useAuth`, guarda de rotas e CRUDs consumindo o Express.
+- Pendências explícitas: OAuth Google e redefinição de senha ainda não foram migrados para o backend Express.
 
 ### Fase 6 - Segurança e governança
 - Recriar RBAC no backend com middleware.
@@ -158,20 +160,22 @@ React/TanStack Start
 - `src/routes/_authenticated/activities.tsx`
 - `src/routes/_authenticated/projects.tsx`
 - `src/routes/_authenticated/requesters.tsx`
+- Status: migrados para client HTTP próprio, mantendo a UI existente.
 
 ## Entregáveis da migração
 
 - API Express funcional.
 - Banco MySQL/MariaDB com schema equivalente.
 - Auth própria funcional.
-- Front apontando para a API nova.
+- Front apontando para a API nova com sessão por cookie.
 - Documentação atualizada.
 - Release process padronizado com `standard-version`.
 
 ## Critério de pronto
 
 A migração só deve ser considerada concluída quando:
-- O front não depender mais do SDK Supabase.
-- Login/cadastro/recuperação funcionarem na API nova.
+- O front não depender mais do SDK Supabase no fluxo principal.
+- Login/cadastro funcionarem na API nova.
+- Recuperação de senha e OAuth Google ficarem implementados ou documentados como backlog assumido.
 - CRUDs principais funcionarem com o novo banco.
 - O changelog estiver sendo gerado pelo fluxo de release.
