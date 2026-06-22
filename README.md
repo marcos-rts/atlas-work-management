@@ -215,6 +215,12 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - Endpoints iniciais: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
 - Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
 
+## API de Domínio
+
+- CRUD REST inicial para `projects`, `requesters` e `activities`.
+- Resumo executivo em `GET /api/dashboard/summary`.
+- Detalhes em `docs/backend/domain-api.md`.
+
 ## Commit Guidado
 
 - `npm run commit` usa `standard-commit` para escrever commits no padrão Conventional Commits.
