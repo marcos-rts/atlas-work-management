@@ -35,29 +35,40 @@ authRouter.post("/register", async (req, res, next) => {
     }
 
     const passwordHash = await hashPassword(payload.password);
-    const userId = await createUserWithProfileAndRole(pool, {
-      email: payload.email,
-      passwordHash,
-      fullName: payload.full_name,
-    });
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
 
-    const roles = await findRolesByUserId(pool, userId);
-    const sessionId = await createSession(pool, {
-      userId,
-      expiresAt: new Date(Date.now() + getTokenTtlSeconds() * 1000),
-    });
-
-    const token = signSessionToken(
-      buildSessionClaims({
-        userId,
-        sessionId,
+      const userId = await createUserWithProfileAndRole(connection, {
         email: payload.email,
-        roles,
-      }),
-    );
+        passwordHash,
+        fullName: payload.full_name,
+      });
 
-    res.cookie(env.SESSION_COOKIE_NAME, token, getSessionCookieOptions());
-    return res.status(201).json({ user: await buildAuthUser(pool, userId) });
+      const roles = await findRolesByUserId(connection, userId);
+      const sessionId = await createSession(connection, {
+        userId,
+        expiresAt: new Date(Date.now() + getTokenTtlSeconds() * 1000),
+      });
+
+      const token = signSessionToken(
+        buildSessionClaims({
+          userId,
+          sessionId,
+          email: payload.email,
+          roles,
+        }),
+      );
+
+      await connection.commit();
+      res.cookie(env.SESSION_COOKIE_NAME, token, getSessionCookieOptions());
+      return res.status(201).json({ user: await buildAuthUser(pool, userId) });
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
   } catch (error) {
     next(error);
   }
