@@ -393,6 +393,15 @@ function ActivitiesPage() {
   );
 }
 
+function toDatetimeLocalValue(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const offsetMs = date.getTimezoneOffset() * 60 * 1000;
+  const local = new Date(date.getTime() - offsetMs);
+  return local.toISOString().slice(0, 16);
+}
+
 function ActivityForm({
   initial,
   projects,
@@ -414,9 +423,9 @@ function ActivityForm({
     status: initial?.status ?? "backlog",
     external_id: initial?.external_id ?? "",
     demand_code: initial?.demand_code ?? "",
-    start_at: initial?.start_at ? initial.start_at.slice(0, 16) : "",
-    due_at: initial?.due_at ? initial.due_at.slice(0, 16) : "",
-    completed_at: initial?.completed_at ? initial.completed_at.slice(0, 16) : "",
+    start_at: toDatetimeLocalValue(initial?.start_at),
+    due_at: toDatetimeLocalValue(initial?.due_at),
+    completed_at: toDatetimeLocalValue(initial?.completed_at),
     estimated_hours: initial?.estimated_hours ?? "",
     spent_hours: initial?.spent_hours ?? "",
     priority: initial?.priority ?? "media",
@@ -425,7 +434,7 @@ function ActivityForm({
     project_id: initial?.project_id ?? "",
     requester_id: initial?.requester_id ?? "",
     assignee_id: initial?.assignee_id ?? "",
-    has_github: initial?.has_github ?? false,
+    has_github: Boolean(initial?.has_github),
     github_repo_url: initial?.github_repo_url ?? "",
     github_issue_number: initial?.github_issue_number ?? "",
     github_issue_url: initial?.github_issue_url ?? "",
@@ -455,6 +464,7 @@ function ActivityForm({
           completed_at: form.completed_at ? new Date(form.completed_at).toISOString() : null,
           estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
           spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
+          has_github: Boolean(form.has_github),
         });
       }}
       className="space-y-3"
