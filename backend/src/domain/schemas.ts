@@ -61,6 +61,9 @@ export const projectBaseSchema = z.object({
   start_date: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
   end_date_planned: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
   end_date_actual: z.preprocess(normalizeDateInput, z.string().date().nullable().optional()),
+  has_github: z.preprocess(normalizeBooleanInput, z.boolean().default(false)),
+  github_repo_url: nullableText,
+  github_collaborators: z.array(z.string().trim().min(1).max(120)).default([]),
   notes: nullableText,
 });
 
@@ -93,6 +96,7 @@ export const activityBaseSchema = z.object({
   assignee_id: idSchema.nullable().optional(),
   has_github: z.preprocess(normalizeBooleanInput, z.boolean().default(false)),
   github_repo_url: nullableText,
+  github_collaborators: z.array(z.string().trim().min(1).max(120)).default([]),
   github_issue_number: nullableShortText,
   github_issue_url: nullableText,
   github_pr_number: nullableShortText,

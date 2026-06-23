@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   listActivities,
   listProjects,
@@ -9,6 +9,7 @@ import {
   updateActivity,
   deleteActivity,
   type Activity,
+  type Project,
 } from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,6 +71,7 @@ type ActivityFormValues = {
   assignee_id: string;
   has_github: boolean;
   github_repo_url: string;
+  github_collaborators: string;
   github_issue_number: string;
   github_issue_url: string;
   github_pr_number: string;
@@ -77,6 +79,13 @@ type ActivityFormValues = {
   tags: string;
   notes: string;
 };
+
+function parseList(value: string) {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 function ActivitiesPage() {
   const qc = useQueryClient();
@@ -299,6 +308,14 @@ function ActivitiesPage() {
                       {a.category && (
                         <div className="mt-1 text-[10px] text-muted-foreground">{a.category}</div>
                       )}
+                      {(a.github_repo_url || a.github_collaborators?.length) && (
+                        <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
+                          {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                          {a.github_collaborators?.length ? (
+                            <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                          ) : null}
+                        </div>
+                      )}
                       <div className="mt-2 flex flex-wrap items-center gap-1">
                         <Badge className={`text-[10px] ${PRIORITY_COLORS[a.priority]} border-0`}>
                           {labelOf(PRIORITIES, a.priority)}
@@ -337,6 +354,14 @@ function ActivitiesPage() {
                     <div className="font-medium">{a.name}</div>
                     {a.category && (
                       <div className="text-[10px] text-muted-foreground">{a.category}</div>
+                    )}
+                    {(a.github_repo_url || a.github_collaborators?.length) && (
+                      <div className="mt-1 text-[10px] text-muted-foreground">
+                        {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                        {a.github_collaborators?.length ? (
+                          <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                        ) : null}
+                      </div>
                     )}
                   </td>
                   <td className="px-3 py-2">
@@ -410,7 +435,7 @@ function ActivityForm({
   loading,
 }: {
   initial?: Activity;
-  projects: { id: string; name: string }[];
+  projects: Project[];
   requesters: { id: string; name: string }[];
   onSubmit: (v: ActivityFormValues) => void;
   loading: boolean;
@@ -436,6 +461,7 @@ function ActivityForm({
     assignee_id: initial?.assignee_id ?? "",
     has_github: Boolean(initial?.has_github),
     github_repo_url: initial?.github_repo_url ?? "",
+    github_collaborators: initial?.github_collaborators?.join(', ') ?? "",
     github_issue_number: initial?.github_issue_number ?? "",
     github_issue_url: initial?.github_issue_url ?? "",
     github_pr_number: initial?.github_pr_number ?? "",
@@ -443,6 +469,35 @@ function ActivityForm({
     tags: initial?.tags?.join(", ") ?? "",
     notes: initial?.notes ?? "",
   });
+
+  useEffect(() => {
+    const project = projects.find((item) => item.id === form.project_id);
+    if (!project) return;
+    if (!project.has_github && !project.github_repo_url && !project.github_collaborators?.length) {
+      return;
+    }
+
+    setForm((current) => {
+      if (current.project_id !== project.id) return current;
+      let changed = false;
+      const next = { ...current };
+
+      if (!next.has_github && (project.has_github || project.github_repo_url || project.github_collaborators?.length)) {
+        next.has_github = true;
+        changed = true;
+      }
+      if (!next.github_repo_url && project.github_repo_url) {
+        next.github_repo_url = project.github_repo_url;
+        changed = true;
+      }
+      if (!next.github_collaborators && project.github_collaborators?.length) {
+        next.github_collaborators = project.github_collaborators.join(', ');
+        changed = true;
+      }
+
+      return changed ? next : current;
+    });
+  }, [form.project_id, projects]);
 
   return (
     <form
@@ -454,10 +509,7 @@ function ActivityForm({
           requester_id: form.requester_id || null,
           assignee_id: form.assignee_id || null,
           tags: form.tags
-            ? form.tags
-                .split(",")
-                .map((tag) => tag.trim())
-                .filter(Boolean)
+            ? parseList(form.tags)
             : [],
           start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
           due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
@@ -465,6 +517,8 @@ function ActivityForm({
           estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
           spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
           has_github: Boolean(form.has_github),
+          github_repo_url: form.has_github ? form.github_repo_url || null : null,
+          github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
         });
       }}
       className="space-y-3"
@@ -677,6 +731,11 @@ function ActivityForm({
               placeholder="URL do repositório"
               value={form.github_repo_url}
               onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+            />
+            <Input
+              placeholder="Colaboradores do projeto, separados por vírgula"
+              value={form.github_collaborators}
+              onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
             />
             <div className="grid grid-cols-2 gap-2">
               <Input

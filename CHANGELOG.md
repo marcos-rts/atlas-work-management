@@ -2,6 +2,30 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.1.3](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.1.2...v0.1.3) (2026-06-23)
+
+
+### Documentação
+
+* **backend:** adicionar seção sobre contrato GitHub na documentação da API [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([759c93d](https://github.com/marcos-rts/Atlas-RTS_LW/commit/759c93dfb14b8f8c269d7cc80ae80e1639166301))
+* **issues:** adicionar documentação ([7b88065](https://github.com/marcos-rts/Atlas-RTS_LW/commit/7b880650cc803bada2b42a0ebf7f7fcd21c82629)), closes [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1)
+* **migration:** document conclusão da entrega ([29b662e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/29b662e51458983ce80fc7fd5384e4313e1e7813)), closes [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1)
+
+
+### Funcionalidades
+
+* **database:** adicionar campos para integração com GitHub em projetos e atividades [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([483536f](https://github.com/marcos-rts/Atlas-RTS_LW/commit/483536fecfc35e011431673aa6730439384d8851))
+* **github:** adicionar campos de integração com GitHub em Project e Activity [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([4425bca](https://github.com/marcos-rts/Atlas-RTS_LW/commit/4425bcab76d340bfae3d75e130285c49d0275722))
+* **github:** adicionar suporte a colaboradores do GitHub em projetos e atividades [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([c7cfeab](https://github.com/marcos-rts/Atlas-RTS_LW/commit/c7cfeab9e6f40052f83c9cde09b054049e7fd047))
+* **github:** adicionar suporte a repositórios e colaboradores do GitHub em projetos e atividades [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([69770ca](https://github.com/marcos-rts/Atlas-RTS_LW/commit/69770ca76810da662de1af53aba369dc808df250))
+* **scripts:** renomear scripts de frontend no package.json [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1) ([2f8ebc5](https://github.com/marcos-rts/Atlas-RTS_LW/commit/2f8ebc5bd4e93b4d8ecb4944c9d8d60ad9ad1c45))
+
+
+### Manutenção
+
+* **env:** remover arquivo .env desnecessário ([2de0df5](https://github.com/marcos-rts/Atlas-RTS_LW/commit/2de0df5deaae46c5aee70a41de6c759c441b3865))
+* merge branch ([17727bb](https://github.com/marcos-rts/Atlas-RTS_LW/commit/17727bbf8a222efd74a627008b367a498fb3e3c0)), closes [feat/#1](https://github.com/feat/Atlas-RTS_LW/issues/1) [#1](https://github.com/marcos-rts/Atlas-RTS_LW/issues/1)
+
 ### [0.1.2](https://github.com/marcos-rts/RTS-LineWork/compare/v0.1.1...v0.1.2) (2026-06-23)
 
 

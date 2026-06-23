@@ -50,8 +50,18 @@ type ProjectFormValues = {
   start_date: string;
   end_date_planned: string;
   end_date_actual: string;
+  has_github: boolean;
+  github_repo_url: string;
+  github_collaborators: string;
   notes: string;
 };
+
+function parseList(value: string) {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
 
 function ProjectsPage() {
   const qc = useQueryClient();
@@ -69,6 +79,9 @@ function ProjectsPage() {
       const payload = {
         ...form,
         owner_id: form.owner_id || user?.id || null,
+        has_github: Boolean(form.has_github),
+        github_repo_url: form.has_github ? form.github_repo_url || null : null,
+        github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
       };
       if (editing) {
         await updateProject(editing.id, payload);
@@ -158,6 +171,14 @@ function ProjectsPage() {
                 {p.description && (
                   <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>
                 )}
+                {(p.github_repo_url || p.github_collaborators?.length) && (
+                  <div className="space-y-1 rounded-md border border-border/60 bg-muted/20 p-2 text-[10px] text-muted-foreground">
+                    {p.github_repo_url && <div className="truncate">GitHub: {p.github_repo_url}</div>}
+                    {p.github_collaborators?.length ? (
+                      <div>Colaboradores: {p.github_collaborators.join(', ')}</div>
+                    ) : null}
+                  </div>
+                )}
                 <div className="flex justify-end gap-1">
                   <Button
                     size="icon"
@@ -213,6 +234,9 @@ function ProjectForm({
     start_date: initial?.start_date ?? "",
     end_date_planned: initial?.end_date_planned ?? "",
     end_date_actual: initial?.end_date_actual ?? "",
+    has_github: initial?.has_github ?? false,
+    github_repo_url: initial?.github_repo_url ?? "",
+    github_collaborators: initial?.github_collaborators?.join(', ') ?? "",
     notes: initial?.notes ?? "",
   });
 
@@ -292,6 +316,31 @@ function ProjectForm({
           </SelectContent>
         </Select>
       </div>
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.has_github}
+            onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
+          />
+          <span>Vínculo GitHub</span>
+        </label>
+        {form.has_github && (
+          <div className="space-y-2">
+            <Input
+              placeholder="URL do repositório"
+              value={form.github_repo_url}
+              onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+            />
+            <Input
+              placeholder="Colaboradores do projeto, separados por vírgula"
+              value={form.github_collaborators}
+              onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+            />
+          </div>
+        )}
+      </div>
+
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label>Início</Label>

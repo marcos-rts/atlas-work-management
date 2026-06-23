@@ -63,6 +63,7 @@ React/TanStack Start
 - Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
 - CRUD REST inicial de projects, requesters, activities e dashboard summary já existe no backend.
 - Front já foi migrado para um client HTTP próprio; os fluxos de Google OAuth e recuperação de senha ficaram como backlog explícito e não entram neste corte.
+- A entrega de GitHub/repositório e colaboradores vinculados a projetos foi concluída e documentada em `docs/issues/closed/001-github-colaboradores-autopreenchimento.md`.
 - Os arquivos legados do Supabase/Lovable foram removidos do caminho crítico do app.
 
 ## Fases da migração
