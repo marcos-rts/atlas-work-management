@@ -11,6 +11,9 @@ export type Project = {
   start_date: string | null;
   end_date_planned: string | null;
   end_date_actual: string | null;
+  has_github: boolean;
+  github_repo_url: string | null;
+  github_collaborators: string[] | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -52,6 +55,7 @@ export type Activity = {
   assignee_id: string | null;
   has_github: boolean | null;
   github_repo_url: string | null;
+  github_collaborators: string[] | null;
   github_issue_number: string | null;
   github_issue_url: string | null;
   github_pr_number: string | null;
@@ -93,6 +97,9 @@ export type ProjectInput = {
   start_date?: string | null;
   end_date_planned?: string | null;
   end_date_actual?: string | null;
+  has_github?: boolean;
+  github_repo_url?: string | null;
+  github_collaborators?: string[];
   notes?: string | null;
 };
 
@@ -125,6 +132,7 @@ export type ActivityInput = {
   assignee_id?: string | null;
   has_github?: boolean;
   github_repo_url?: string | null;
+  github_collaborators?: string[];
   github_issue_number?: string | null;
   github_issue_url?: string | null;
   github_pr_number?: string | null;
