@@ -19,6 +19,15 @@
 - A API normaliza os valores antes de gravar no MySQL/MariaDB.
 - Isso evita erro quando o front envia o valor direto de `<input type="datetime-local">`.
 
+## Contrato GitHub
+
+- `projects.has_github` indica se o projeto tem vínculo GitHub ativo.
+- `projects.github_repo_url` guarda a URL do repositório associado ao projeto.
+- `projects.github_collaborators` guarda uma lista JSON de colaboradores ou handles do projeto.
+- `activities.github_repo_url` e `activities.github_collaborators` podem ser preenchidos manualmente ou herdados do projeto ao selecionar `project_id`.
+- Ao criar ou atualizar uma atividade com `project_id`, o backend preenche os campos GitHub com os dados do projeto quando eles ainda não vieram no payload.
+- O front também replica esse autopreenchimento para manter a edição consistente com a API.
+
 ## Endpoints
 
 ### Projects
