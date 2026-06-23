@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.1.2](https://github.com/marcos-rts/RTS-LineWork/compare/v0.1.1...v0.1.2) (2026-06-23)
+
+
+### Funcionalidades
+
+* adicionar arquivo CODEOWNERS para definir ownership do repositório ([feb675f](https://github.com/marcos-rts/RTS-LineWork/commit/feb675ff82b8c79cac51a4c90b4be73c57df23d7))
+* adicionar arquivos de labels e milestones para organização do repositório ([ce4b2a0](https://github.com/marcos-rts/RTS-LineWork/commit/ce4b2a03d044bc4859f9bba566971513be89141c))
+* adicionar template de pull request para padronização das contribuições ([7137b27](https://github.com/marcos-rts/RTS-LineWork/commit/7137b27d83e8b0b46ad72d2d0a55f22eadbe0a34))
+* **auth:** adicionar fluxo de login com Google no backend Express ([85bc18b](https://github.com/marcos-rts/RTS-LineWork/commit/85bc18bdd579750c21bc827f7c423b85332366e8))
+* **docs:** adicionar documentação sobre GitHub Issues e regras de contribuição ([76b1319](https://github.com/marcos-rts/RTS-LineWork/commit/76b1319c849f6edca6978d6f0e957b6d139c07c8))
+* **docs:** adicionar seção sobre Issues e PRs com templates, labels e backlog ([33dce79](https://github.com/marcos-rts/RTS-LineWork/commit/33dce79f83320587f14073bad1eb972e3836bdc5))
+* **github:** adicionar templates de issues ([3dab9a1](https://github.com/marcos-rts/RTS-LineWork/commit/3dab9a1f4a037fceba1f355fb3c2c8aa56bb4d4a))
+
 ### [0.1.1](https://github.com/marcos-rts/RTS-LineWork/compare/v0.1.0...v0.1.1) (2026-06-23)
 
 
