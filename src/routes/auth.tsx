@@ -74,13 +74,13 @@ function AuthPage() {
   async function handleForgot(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
-    toast("Recuperação de senha ainda não está disponível nesta etapa da migração.");
+    toast("Recuperação de senha fica no backlog desta fase interna.");
     setTab("signin");
     setLoading(false);
   }
 
   async function handleGoogle() {
-    toast("Login com Google ainda não foi migrado para o backend Express.");
+    toast("Login com Google fica em backlog por enquanto.");
   }
 
   return (

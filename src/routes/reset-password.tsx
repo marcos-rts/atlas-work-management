@@ -29,8 +29,8 @@ function ResetPassword() {
       >
         <h1 className="font-display text-xl font-semibold">Redefinir senha</h1>
         <p className="text-sm text-muted-foreground">
-          Esta etapa ficou como pendência da migração. O fluxo de senha agora depende do backend
-          Express.
+          Esse fluxo ficou no backlog desta fase interna. O backend Express ainda não expõe
+          redefinição de senha.
         </p>
         <div className="space-y-2">
           <Label htmlFor="password">Nova senha</Label>
@@ -39,7 +39,7 @@ function ResetPassword() {
             name="password"
             type="password"
             disabled
-            placeholder="Disponível em uma próxima etapa"
+            placeholder="Backlog por enquanto"
           />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
