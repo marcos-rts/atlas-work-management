@@ -12,8 +12,7 @@ Migrar o backend do Atlas para uma API própria em Express, mantendo o front em 
 - Rotas do front e estrutura de navegação.
 
 ### Sai do caminho crítico
-- `@supabase/supabase-js` no cliente.
-- Auth middleware do Supabase.
+- SDK e auth do Supabase.
 - Lovable Cloud como camada de autenticação.
 - RLS do PostgreSQL como mecanismo principal de autorização.
 
@@ -63,7 +62,8 @@ React/TanStack Start
 - Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
 - Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
 - CRUD REST inicial de projects, requesters, activities e dashboard summary já existe no backend.
-- Front já foi migrado para um client HTTP próprio; os fluxos de Google OAuth e recuperação de senha ficaram como pendências explícitas.
+- Front já foi migrado para um client HTTP próprio; os fluxos de Google OAuth e recuperação de senha ficaram como backlog explícito e não entram neste corte.
+- Os arquivos legados do Supabase/Lovable foram removidos do caminho crítico do app.
 
 ## Fases da migração
 
@@ -71,6 +71,7 @@ React/TanStack Start
 - Mapear todos os pontos de uso do Supabase no front.
 - Congelar mudanças estruturais no schema antigo enquanto o novo backend é desenhado.
 - Definir se a autenticação nova vai começar por e-mail/senha ou também por Google OAuth.
+- Situação atual: o caminho crítico já foi limpo e os restos legados principais foram removidos.
 
 ### Fase 1 - Bootstrap do backend
 - Criar `server/` ou `backend/` com Express.
@@ -83,6 +84,7 @@ React/TanStack Start
 - Criar recuperação e redefinição de senha.
 - Criar tabela de usuários, papéis e tokens de sessão.
 - Substituir `useAuth` e a proteção de rotas do front.
+- Backlog deste corte: Google OAuth e reset de senha continuam fora do escopo imediato.
 
 ### Fase 3 - Schema do banco
 - Migrar `profiles`, `user_roles`, `projects`, `activities`, `requesters` e `comments`.
@@ -145,11 +147,6 @@ React/TanStack Start
 
 ## Pontos do front que serão trocados
 
-- `src/integrations/supabase/client.ts`
-- `src/integrations/supabase/client.server.ts`
-- `src/integrations/supabase/auth-middleware.ts`
-- `src/integrations/supabase/auth-attacher.ts`
-- `src/integrations/lovable/index.ts`
 - `src/hooks/use-auth.ts`
 - `src/routes/__root.tsx`
 - `src/routes/auth.tsx`
@@ -161,6 +158,7 @@ React/TanStack Start
 - `src/routes/_authenticated/projects.tsx`
 - `src/routes/_authenticated/requesters.tsx`
 - Status: migrados para client HTTP próprio, mantendo a UI existente.
+- Legado Supabase/Lovable removido do código ativo.
 
 ## Entregáveis da migração
 
