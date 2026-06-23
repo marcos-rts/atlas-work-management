@@ -21,6 +21,9 @@ export type ProjectRow = {
   start_date: string | null;
   end_date_planned: string | null;
   end_date_actual: string | null;
+  has_github: number | boolean;
+  github_repo_url: string | null;
+  github_collaborators: string[] | string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -62,6 +65,7 @@ export type ActivityRow = {
   assignee_id: string | null;
   has_github: number | boolean;
   github_repo_url: string | null;
+  github_collaborators: string[] | string | null;
   github_issue_number: string | null;
   github_issue_url: string | null;
   github_pr_number: string | null;
