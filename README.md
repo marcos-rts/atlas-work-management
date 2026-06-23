@@ -21,7 +21,7 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 - Login com e-mail e senha
 - Perfis de usuário automáticos
 - **RBAC** com 3 papéis: `admin`, `gestor`, `usuario`
-- Login com Google OAuth e recuperação de senha ficaram como próximas etapas do backend Express
+- Google OAuth e recuperação de senha ficam no backlog desta fase
 
 ### Dashboard Executivo
 - 7 métricas principais (total, abertas, em andamento, concluídas, atrasadas, projetos ativos/concluídos)
@@ -129,20 +129,15 @@ src/
 ├── lib/
 │   └── constants.ts           # Enums, cores e utilitários
 ├── integrations/
-│   ├── api/
-│   │   ├── client.ts          # Client HTTP do Express
-│   │   ├── auth.ts            # Helpers de sessão/auth
-│   │   └── domain.ts          # CRUD + dashboard contra a API
-│   ├── supabase/
-│   │   └── ...                # Legado de transição, ainda não removido
-│   └── lovable/
-│       └── index.ts           # Legado de transição, ainda não removido
+│   └── api/
+│       ├── client.ts          # Client HTTP do Express
+│       ├── auth.ts            # Helpers de sessão/auth
+│       └── domain.ts          # CRUD + dashboard contra a API
 └── styles.css                 # Tema escuro, tokens CSS, fontes
 
-supabase/
+backend/
 └── migrations/
-    ├── 20260616140932_*.sql   # Schema completo: enums, tabelas, RLS, triggers
-    └── 20260616141027_*.sql   # Hardening: revogação de permissões públicas
+    └── 001_init.sql           # Schema atual do MySQL/MariaDB
 ```
 
 ---
@@ -212,9 +207,10 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 ## Auth Própria
 
-- Endpoints iniciais: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
+- Endpoints ativos: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
 - Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
 - O front usa `credentials: include` e depende do cookie httpOnly emitido pela API.
+- Backlog explícito: Google OAuth e reset de senha.
 
 ## API de Domínio
 
@@ -223,11 +219,44 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - O front atualmente consome esses endpoints diretamente nas telas principais.
 - Detalhes em `docs/backend/domain-api.md`.
 
+## Checklist de Entrega
+
+### Concluído
+
+- Front migrado para API própria em Express.
+- Banco apontando para MySQL/MariaDB.
+- Auth local funcional com sessão em cookie.
+- CRUD de projetos, solicitantes e atividades funcionando.
+- Dashboard consumindo a API própria.
+- Datas de atividades normalizadas para salvar e reabrir sem deslocamento de fuso.
+- Legado Supabase/Lovable removido do caminho crítico.
+- Documentação de uso e comandos atualizada.
+
+### Backlog
+
+- Google OAuth.
+- Reset de senha.
+- Testes automatizados de integração.
+- Limpeza fina de tipos e contratos em payloads adicionais.
+
 ## Uso Local
+
+### Comandos principais
+
+- `npm install` para instalar dependências.
+- `npm run dev` para subir o front em modo desenvolvimento.
+- `npm run build` para gerar o build de produção do front e do SSR.
+- `npm run preview` para servir o build localmente.
+- `npm run lint` para validar o código do front.
+- `npm run backend:dev` para subir a API Express em modo watch.
+- `npm run backend:build` para compilar o backend TypeScript.
+- `npm run backend:start` para iniciar o backend compilado.
+- `npm run commit` para abrir o fluxo guiado de Conventional Commits.
+- `npm run release` para gerar versão e changelog com `standard-version`.
 
 ### Subir o backend
 
-1. Garanta que `backend/.env` esteja configurado com `DATABASE_URL`, `JWT_SECRET` e `CORS_ORIGIN`.
+1. Garanta que `backend/.env` esteja configurado com `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` e `PORT`.
 2. Rode `npm run backend:dev`.
 3. Verifique `GET /api/health` e `GET /api/ready`.
 
@@ -235,19 +264,22 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 1. Use `VITE_API_BASE_URL=/api` no `.env` do front.
 2. Rode `npm run dev`.
-3. A interface vai chamar a API por proxy local no mesmo origin do Vite.
+3. A interface chama a API por proxy local no mesmo origin do Vite.
 
 ### Testar atividade
 
 - O formulário de atividade usa `datetime-local` e o front converte para ISO antes de enviar.
-- A API também aceita `datetime-local` cru, ISO 8601 e `null` nas datas `start_at`, `due_at` e `completed_at`.
-- Se a atividade for `concluida`, `completed_at` pode ser preenchido automaticamente pelo front ou pela API.
+- A API aceita `datetime-local` cru, ISO 8601 e `null` nas datas `start_at`, `due_at` e `completed_at`.
+- O valor volta para a tela no fuso local ao reabrir a atividade.
 
 ### Smoke test
 
 - Cadastrar usuário em `/auth/register`.
 - Fazer login em `/auth/login`.
+- Criar um projeto em `/projects`.
+- Criar um solicitante em `/requesters`.
 - Criar uma atividade em `/activities`.
+- Atualizar a atividade e conferir `has_github`, `start_at`, `due_at` e `completed_at`.
 - Confirmar que a lista e o dashboard refletem o novo registro.
 
 ## Commit Guidado
@@ -261,6 +293,7 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - Plano de migração para Express + MySQL/MariaDB: `docs/migration/express-mysql-plan.md`
 - Fluxo de release com changelog: `docs/release/standard-version.md`
+- OAuth Google e reset de senha permanecem no backlog e não entram neste corte.
 
 ## Roadmap (Futuro)
 
