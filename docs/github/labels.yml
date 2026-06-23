@@ -1,0 +1,46 @@
+labels:
+  - name: backlog
+    color: "BDBDBD"
+    description: Trabalho aprovado para entrar no backlog.
+  - name: bug
+    color: "D73A4A"
+    description: Correção de defeito ou regressão.
+  - name: feature
+    color: "1D76DB"
+    description: Nova funcionalidade.
+  - name: refactor
+    color: "FBCA04"
+    description: Refatoração sem mudança de comportamento.
+  - name: docs
+    color: "0075CA"
+    description: Atualização de documentação.
+  - name: test
+    color: "A2EEEF"
+    description: Tarefas de teste e cobertura.
+  - name: chore
+    color: "C2E0C6"
+    description: Manutenção, limpeza ou infraestrutura.
+  - name: priority:high
+    color: "D93F0B"
+    description: Item com prioridade alta.
+  - name: priority:medium
+    color: "FBCA04"
+    description: Item com prioridade média.
+  - name: priority:low
+    color: "0E8A16"
+    description: Item com prioridade baixa.
+  - name: area:auth
+    color: "5319E7"
+    description: Relacionado à autenticação.
+  - name: area:api
+    color: "0052CC"
+    description: Relacionado à API.
+  - name: area:frontend
+    color: "5319E7"
+    description: Relacionado ao front-end.
+  - name: area:docs
+    color: "0E8A16"
+    description: Relacionado à documentação.
+  - name: area:tests
+    color: "5319E7"
+    description: Relacionado a testes.

@@ -1,0 +1,16 @@
+milestones:
+  - title: Base Backend
+    description: Fechamento da base Express, auth e domínio principal.
+    state: closed
+  - title: Backlog Auth
+    description: Google OAuth e reset de senha.
+    state: open
+  - title: Qualidade
+    description: Testes automatizados, tipagem e contratos.
+    state: open
+  - title: Documentação
+    description: Guias, templates e convenções de trabalho.
+    state: open
+  - title: Cleanup
+    description: Limpeza de legado, refactors e manutenção técnica.
+    state: open
