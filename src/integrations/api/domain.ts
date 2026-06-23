@@ -83,15 +83,65 @@ type ListResponse<T> = {
   total: number;
 };
 
+export type ProjectInput = {
+  name: string;
+  description?: string | null;
+  project_type?: string | null;
+  parent_id?: string | null;
+  owner_id?: string | null;
+  status?: string;
+  start_date?: string | null;
+  end_date_planned?: string | null;
+  end_date_actual?: string | null;
+  notes?: string | null;
+};
+
+export type RequesterInput = {
+  name: string;
+  email?: string | null;
+  area?: string | null;
+  phone?: string | null;
+  notes?: string | null;
+};
+
+export type ActivityInput = {
+  name: string;
+  description?: string | null;
+  category?: string | null;
+  activity_type?: string | null;
+  status?: string;
+  external_id?: string | null;
+  demand_code?: string | null;
+  start_at?: string | null;
+  due_at?: string | null;
+  completed_at?: string | null;
+  estimated_hours?: number | null;
+  spent_hours?: number | null;
+  priority?: string;
+  urgency?: string;
+  impact?: string;
+  project_id?: string | null;
+  requester_id?: string | null;
+  assignee_id?: string | null;
+  has_github?: boolean;
+  github_repo_url?: string | null;
+  github_issue_number?: string | null;
+  github_issue_url?: string | null;
+  github_pr_number?: string | null;
+  github_pr_url?: string | null;
+  tags?: string[];
+  notes?: string | null;
+};
+
 export async function listProjects() {
   return (await api.get<ListResponse<Project>>("/api/projects", { limit: 100, offset: 0 })).data;
 }
 
-export async function createProject(payload: Record<string, unknown>) {
+export async function createProject(payload: ProjectInput) {
   return api.post<{ id: string }>("/api/projects", payload);
 }
 
-export async function updateProject(id: string, payload: Record<string, unknown>) {
+export async function updateProject(id: string, payload: ProjectInput) {
   return api.patch<{ updated: boolean }>(`/api/projects/${id}`, payload);
 }
 
@@ -104,11 +154,11 @@ export async function listRequesters() {
     .data;
 }
 
-export async function createRequester(payload: Record<string, unknown>) {
+export async function createRequester(payload: RequesterInput) {
   return api.post<{ id: string }>("/api/requesters", payload);
 }
 
-export async function updateRequester(id: string, payload: Record<string, unknown>) {
+export async function updateRequester(id: string, payload: RequesterInput) {
   return api.patch<{ updated: boolean }>(`/api/requesters/${id}`, payload);
 }
 
@@ -120,11 +170,11 @@ export async function listActivities() {
   return (await api.get<ListResponse<Activity>>("/api/activities", { limit: 100, offset: 0 })).data;
 }
 
-export async function createActivity(payload: Record<string, unknown>) {
+export async function createActivity(payload: ActivityInput) {
   return api.post<{ id: string }>("/api/activities", payload);
 }
 
-export async function updateActivity(id: string, payload: Record<string, unknown>) {
+export async function updateActivity(id: string, payload: ActivityInput) {
   return api.patch<{ updated: boolean }>(`/api/activities/${id}`, payload);
 }
 
