@@ -219,6 +219,15 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - O front atualmente consome esses endpoints diretamente nas telas principais.
 - Detalhes em `docs/backend/domain-api.md`.
 
+## Issues e PRs
+
+- Templates GitHub: `.github/ISSUE_TEMPLATE/*.md` e `.github/PULL_REQUEST_TEMPLATE.md`.
+- Labels sugeridas: `docs/github/labels.yml`.
+- Milestones sugeridos: `docs/github/milestones.yml`.
+- Ownership sugerido: `.github/CODEOWNERS`.
+- Backlog aberto: `docs/issues/open/`.
+- As issues abertas representam o que ficou fora do corte atual da migração.
+
 ## Checklist de Entrega
 
 ### Concluído
