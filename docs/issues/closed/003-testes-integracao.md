@@ -10,7 +10,7 @@
 
 ## Status
 
-`open`
+`closed`
 
 ## Resumo
 
@@ -18,9 +18,9 @@ Cobrir os fluxos críticos da API Express com testes de integração para evitar
 
 ## Contexto
 
-O corte atual já foi validado com smoke test manual. Falta transformar o que está estável em testes repetíveis para auth, CRUD e dashboard.
+O corte atual foi validado com smoke test manual e a suíte de integração foi implementada para auth, CRUD, dashboard e reset de senha.
 
-## Escopo
+## Escopo entregue
 
 - Testar cadastro, login, logout e `auth/me`.
 - Testar CRUD de `projects`, `requesters` e `activities`.
@@ -33,13 +33,13 @@ O corte atual já foi validado com smoke test manual. Falta transformar o que es
 - Testes de OAuth Google.
 - Testes de reset de senha.
 
-## Critérios de Aceite
+## Critérios de aceite atendidos
 
-- [ ] O backend tem suíte de integração para auth.
-- [ ] O backend tem suíte de integração para CRUD principal.
-- [ ] O dashboard possui validação automatizada.
-- [ ] A suíte roda em ambiente local sem intervenção manual.
-- [ ] Os testes documentam os comandos de execução.
+- [x] O backend tem suíte de integração para auth.
+- [x] O backend tem suíte de integração para CRUD principal.
+- [x] O dashboard possui validação automatizada.
+- [x] A suíte roda em ambiente local sem intervenção manual.
+- [x] Os testes documentam os comandos de execução.
 
 ## Observações Técnicas
 

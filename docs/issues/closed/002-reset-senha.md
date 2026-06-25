@@ -10,7 +10,7 @@
 
 ## Status
 
-`open`
+`closed`
 
 ## Resumo
 
@@ -18,9 +18,9 @@ Adicionar o fluxo de recuperação e redefinição de senha ao backend Express p
 
 ## Contexto
 
-O projeto está em uso interno e o reset de senha não é necessário para o corte atual. A UI já mostra o fluxo como pendência, então o backlog precisa ficar documentado para a próxima fase.
+O fluxo de reset de senha foi implementado no backend Express e integrado ao front. Esta issue foi mantida como documentação do backlog até a entrega do corte final.
 
-## Escopo
+## Escopo entregue
 
 - Solicitar recuperação por e-mail.
 - Gerar token seguro e expiração.
@@ -33,13 +33,13 @@ O projeto está em uso interno e o reset de senha não é necessário para o cor
 - Mudança no cadastro atual.
 - Recuperação baseada em Supabase.
 
-## Critérios de Aceite
+## Critérios de aceite atendidos
 
-- [ ] Usuário solicita recuperação com e-mail válido.
-- [ ] Backend gera e valida token de redefinição.
-- [ ] Senha pode ser redefinida com sucesso.
-- [ ] Sessões antigas são invalidadas após troca de senha.
-- [ ] A UI deixa de ser placeholder quando o fluxo estiver pronto.
+- [x] Usuário solicita recuperação com e-mail válido.
+- [x] Backend gera e valida token de redefinição.
+- [x] Senha pode ser redefinida com sucesso.
+- [x] Sessões antigas são invalidadas após troca de senha.
+- [x] A UI deixa de ser placeholder quando o fluxo está pronto.
 
 ## Observações Técnicas
 
