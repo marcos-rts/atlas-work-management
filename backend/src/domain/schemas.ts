@@ -125,3 +125,10 @@ export const listActivitiesQuerySchema = paginationSchema.extend({
   requester_id: idSchema.optional(),
   search: z.string().trim().max(255).optional(),
 });
+
+export type ProjectInput = z.infer<typeof projectBaseSchema>;
+export type RequesterInput = z.infer<typeof requesterBaseSchema>;
+export type ActivityInput = z.infer<typeof activityBaseSchema>;
+export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
+export type ListRequestersQuery = z.infer<typeof listRequestersQuerySchema>;
+export type ListActivitiesQuery = z.infer<typeof listActivitiesQuerySchema>;
