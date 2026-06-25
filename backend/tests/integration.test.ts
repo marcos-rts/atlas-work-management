@@ -1,0 +1,463 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { afterEach, describe, it } from "node:test";
+
+import { InMemoryMysqlPool } from "./support/in-memory-pool.js";
+
+process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = "test-secret-test-secret-test-secret";
+process.env.SESSION_COOKIE_NAME = "atlas_session";
+process.env.ACCESS_TOKEN_TTL = "7d";
+process.env.CORS_ORIGIN = "http://localhost:5173";
+
+const [{ createApp }, { clearPoolOverride, setPoolOverride }] = await Promise.all([
+  import("../src/app.js"),
+  import("../src/db/pool.js"),
+]);
+
+async function startServer() {
+  const pool = new InMemoryMysqlPool();
+  setPoolOverride(pool);
+
+  const app = createApp();
+  const server = createServer(app);
+  server.listen(0);
+  await once(server, "listening");
+
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("Test server did not expose a port");
+  }
+
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  return {
+    baseUrl,
+    server,
+    pool,
+    async close() {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      clearPoolOverride();
+    },
+  };
+}
+
+async function withServer<T>(run: (context: Awaited<ReturnType<typeof startServer>>) => Promise<T>) {
+  const context = await startServer();
+  try {
+    return await run(context);
+  } finally {
+    await context.close();
+  }
+}
+
+function parseCookie(setCookie: string | null) {
+  if (!setCookie) return "";
+  return setCookie.split(";")[0] ?? "";
+}
+
+async function jsonResponse(response: Response) {
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function authHeaders(cookie: string | null = null) {
+  return {
+    "content-type": "application/json",
+    ...(cookie ? { cookie } : {}),
+  };
+}
+
+function createProjectPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    name: "Projeto Atlas",
+    description: "Projeto principal",
+    project_type: "interno",
+    parent_id: null,
+    owner_id: null,
+    status: "planejado",
+    start_date: "2026-06-01",
+    end_date_planned: "2026-07-01",
+    end_date_actual: null,
+    has_github: true,
+    github_repo_url: "https://github.com/acme/atlas",
+    github_collaborators: ["acme/devops"],
+    notes: "nota inicial",
+    ...overrides,
+  };
+}
+
+function createRequesterPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    name: "Operações",
+    email: "ops@acme.test",
+    area: "Operações",
+    phone: "+55 11 99999-0000",
+    notes: "Solicitante principal",
+    ...overrides,
+  };
+}
+
+function createActivityPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    name: "Validar publicação",
+    description: "Fluxo principal",
+    category: "operacao",
+    activity_type: "task",
+    status: "backlog",
+    external_id: "EXT-1",
+    demand_code: "DEM-1",
+    start_at: "2026-06-20T10:00",
+    due_at: "2026-06-21T10:00",
+    completed_at: null,
+    estimated_hours: 4,
+    spent_hours: 1,
+    priority: "alta",
+    urgency: "alta",
+    impact: "alto",
+    project_id: null,
+    requester_id: null,
+    assignee_id: null,
+    has_github: false,
+    github_repo_url: null,
+    github_collaborators: [],
+    github_issue_number: null,
+    github_issue_url: null,
+    github_pr_number: null,
+    github_pr_url: null,
+    tags: ["atlas"],
+    notes: "nota da atividade",
+    ...overrides,
+  };
+}
+
+async function registerAndLogin(baseUrl: string) {
+  const registerResponse = await fetch(`${baseUrl}/api/auth/register`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({
+      email: "tester@atlas.test",
+      password: "secret123",
+      full_name: "Tester Atlas",
+    }),
+  });
+
+  assert.equal(registerResponse.status, 201);
+  const registerBody = await jsonResponse(registerResponse);
+  assert.equal(registerBody.user.email, "tester@atlas.test");
+
+  const registerCookie = parseCookie(registerResponse.headers.get("set-cookie"));
+  assert.ok(registerCookie.includes("atlas_session="));
+
+  const loginFailure = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({
+      email: "tester@atlas.test",
+      password: "wrong123",
+    }),
+  });
+  assert.equal(loginFailure.status, 401);
+
+  const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({
+      email: "tester@atlas.test",
+      password: "secret123",
+    }),
+  });
+
+  assert.equal(loginResponse.status, 200);
+  const loginBody = await jsonResponse(loginResponse);
+  assert.equal(loginBody.user.email, "tester@atlas.test");
+
+  const loginCookie = parseCookie(loginResponse.headers.get("set-cookie"));
+  assert.ok(loginCookie.includes("atlas_session="));
+
+  return { registerCookie, loginCookie };
+}
+
+describe("backend integration", () => {
+  afterEach(() => {
+    clearPoolOverride();
+  });
+
+  it("covers auth register, login, me and logout", async () => {
+    await withServer(async ({ baseUrl }) => {
+      const { registerCookie, loginCookie } = await registerAndLogin(baseUrl);
+
+      const meResponse = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { cookie: registerCookie },
+      });
+      assert.equal(meResponse.status, 200);
+      const meBody = await jsonResponse(meResponse);
+      assert.equal(meBody.user.email, "tester@atlas.test");
+      assert.deepEqual(meBody.user.roles, ["usuario"]);
+
+      const logoutResponse = await fetch(`${baseUrl}/api/auth/logout`, {
+        method: "POST",
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(logoutResponse.status, 204);
+
+      const meAfterLogout = await fetch(`${baseUrl}/api/auth/me`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(meAfterLogout.status, 401);
+    });
+  });
+
+  it("covers projects and requesters CRUD", async () => {
+    await withServer(async ({ baseUrl }) => {
+      const { loginCookie } = await registerAndLogin(baseUrl);
+
+      const createProject = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload()),
+      });
+      assert.equal(createProject.status, 201);
+      const projectBody = await jsonResponse(createProject);
+      assert.ok(projectBody.id);
+
+      const listProjects = await fetch(`${baseUrl}/api/projects`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(listProjects.status, 200);
+      const projectsBody = await jsonResponse(listProjects);
+      assert.equal(projectsBody.total, 1);
+      assert.equal(projectsBody.data[0].name, "Projeto Atlas");
+
+      const updateProject = await fetch(`${baseUrl}/api/projects/${projectBody.id}`, {
+        method: "PATCH",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload({
+          name: "Projeto Atlas v2",
+          status: "em_andamento",
+          end_date_actual: "2026-06-30",
+        })),
+      });
+      assert.equal(updateProject.status, 200);
+
+      const deleteProject = await fetch(`${baseUrl}/api/projects/${projectBody.id}`, {
+        method: "DELETE",
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(deleteProject.status, 204);
+
+      const requesterCreate = await fetch(`${baseUrl}/api/requesters`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createRequesterPayload()),
+      });
+      assert.equal(requesterCreate.status, 201);
+      const requesterBody = await jsonResponse(requesterCreate);
+
+      const requestersList = await fetch(`${baseUrl}/api/requesters?search=Oper`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(requestersList.status, 200);
+      const requestersBody = await jsonResponse(requestersList);
+      assert.equal(requestersBody.total, 1);
+      assert.equal(requestersBody.data[0].name, "Operações");
+
+      const requesterUpdate = await fetch(`${baseUrl}/api/requesters/${requesterBody.id}`, {
+        method: "PATCH",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createRequesterPayload({ name: "Operações Atualizadas" })),
+      });
+      assert.equal(requesterUpdate.status, 200);
+
+      const requesterDelete = await fetch(`${baseUrl}/api/requesters/${requesterBody.id}`, {
+        method: "DELETE",
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(requesterDelete.status, 204);
+    });
+  });
+
+  it("covers activities filters, GitHub autopopulation and update", async () => {
+    await withServer(async ({ baseUrl }) => {
+      const { loginCookie } = await registerAndLogin(baseUrl);
+
+      const projectResponse = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload()),
+      });
+      const projectBody = await jsonResponse(projectResponse);
+
+      const requesterResponse = await fetch(`${baseUrl}/api/requesters`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createRequesterPayload()),
+      });
+      const requesterBody = await jsonResponse(requesterResponse);
+
+      const firstActivityResponse = await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Validar publicação",
+          status: "backlog",
+          priority: "alta",
+          urgency: "alta",
+          impact: "alto",
+          due_at: "2026-06-10T10:00",
+          project_id: projectBody.id,
+          requester_id: requesterBody.id,
+        })),
+      });
+      assert.equal(firstActivityResponse.status, 201);
+      const firstActivity = await jsonResponse(firstActivityResponse);
+
+      const secondActivityResponse = await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Revisar faturamento",
+          status: "em_desenvolvimento",
+          priority: "baixa",
+          urgency: "baixa",
+          impact: "baixo",
+          project_id: projectBody.id,
+          requester_id: requesterBody.id,
+          due_at: "2026-06-30T10:00",
+          tags: ["financeiro"],
+        })),
+      });
+      assert.equal(secondActivityResponse.status, 201);
+      const secondActivity = await jsonResponse(secondActivityResponse);
+
+      const filteredByProject = await fetch(`${baseUrl}/api/activities?project_id=${projectBody.id}`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(filteredByProject.status, 200);
+      const projectActivities = await jsonResponse(filteredByProject);
+      assert.equal(projectActivities.total, 2);
+
+      const filteredByStatus = await fetch(`${baseUrl}/api/activities?status=backlog&priority=alta&requester_id=${requesterBody.id}`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(filteredByStatus.status, 200);
+      const filteredBody = await jsonResponse(filteredByStatus);
+      assert.equal(filteredBody.total, 1);
+      assert.equal(filteredBody.data[0].name, "Validar publicação");
+      assert.equal(filteredBody.data[0].github_repo_url, "https://github.com/acme/atlas");
+      assert.deepEqual(filteredBody.data[0].github_collaborators, ["acme/devops"]);
+
+      const searchResponse = await fetch(`${baseUrl}/api/activities?search=faturamento`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(searchResponse.status, 200);
+      const searchBody = await jsonResponse(searchResponse);
+      assert.equal(searchBody.total, 1);
+      assert.equal(searchBody.data[0].id, secondActivity.id);
+
+      const updateResponse = await fetch(`${baseUrl}/api/activities/${firstActivity.id}`, {
+        method: "PATCH",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Validar publicação",
+          status: "concluida",
+          completed_at: "2026-06-21T15:30",
+          priority: "critica",
+          urgency: "critica",
+          impact: "critico",
+          project_id: projectBody.id,
+          requester_id: requesterBody.id,
+          tags: ["atlas", "done"],
+        })),
+      });
+      assert.equal(updateResponse.status, 200);
+
+      const concludedResponse = await fetch(`${baseUrl}/api/activities?status=concluida`, {
+        headers: { cookie: loginCookie },
+      });
+      const concludedBody = await jsonResponse(concludedResponse);
+      assert.equal(concludedBody.total, 1);
+      assert.equal(concludedBody.data[0].id, firstActivity.id);
+    });
+  });
+
+  it("covers dashboard summary and health endpoints", async () => {
+    await withServer(async ({ baseUrl }) => {
+      const { loginCookie } = await registerAndLogin(baseUrl);
+
+      const openProjectResponse = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload({ name: "Projeto aberto", status: "em_andamento" })),
+      });
+      const openProject = await jsonResponse(openProjectResponse);
+
+      const closedProjectResponse = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload({ name: "Projeto fechado", status: "concluido" })),
+      });
+      await jsonResponse(closedProjectResponse);
+
+      await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Atividade aberta",
+          status: "backlog",
+          due_at: "2026-06-10T10:00",
+          project_id: openProject.id,
+        })),
+      });
+
+      await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Atividade em andamento",
+          status: "em_desenvolvimento",
+          due_at: "2026-06-30T10:00",
+          project_id: openProject.id,
+          priority: "alta",
+        })),
+      });
+
+      await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          name: "Atividade concluída",
+          status: "concluida",
+          due_at: "2026-06-01T10:00",
+          completed_at: "2026-06-02T10:00",
+          project_id: openProject.id,
+          priority: "critica",
+        })),
+      });
+
+      const healthResponse = await fetch(`${baseUrl}/api/health`);
+      assert.equal(healthResponse.status, 200);
+      const healthBody = await jsonResponse(healthResponse);
+      assert.equal(healthBody.database.configured, true);
+      assert.equal(healthBody.database.reachable, true);
+
+      const readyResponse = await fetch(`${baseUrl}/api/ready`);
+      assert.equal(readyResponse.status, 200);
+
+      const summaryResponse = await fetch(`${baseUrl}/api/dashboard/summary`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(summaryResponse.status, 200);
+      const summaryBody = await jsonResponse(summaryResponse);
+      assert.equal(summaryBody.activities.total, 3);
+      assert.equal(summaryBody.activities.abertas, 1);
+      assert.equal(summaryBody.activities.em_andamento, 1);
+      assert.equal(summaryBody.activities.concluidas, 1);
+      assert.equal(summaryBody.activities.atrasadas, 1);
+      assert.equal(summaryBody.projects.total, 2);
+      assert.equal(summaryBody.projects.ativos, 1);
+      assert.equal(summaryBody.projects.concluidos, 1);
+    });
+  });
+});
