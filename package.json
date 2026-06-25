@@ -17,7 +17,9 @@
     "commitlint": "standard-commitlint",
     "backend:dev": "tsx watch backend/src/index.ts",
     "backend:build": "tsc -p backend/tsconfig.json",
-    "backend:start": "node backend/dist/index.js"
+    "backend:start": "node backend/dist/index.js",
+    "test:integration": "NODE_ENV=test node --test --import tsx backend/tests/integration.test.ts",
+    "test": "npm run test:integration"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
