@@ -202,6 +202,8 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - O scaffold inicial do backend vive em `backend/`.
 - Execute `npm run backend:dev` para subir a API local com healthcheck.
+- Execute `npm run test:integration` para rodar a suíte de integração do backend.
+- Execute `npm test` como atalho para a mesma suíte.
 - O front já consome a API própria via `src/integrations/api/*`.
 - O front usa `/api` por padrão no dev com proxy. Se precisar chamar a API direto, ajuste `VITE_API_BASE_URL`.
 
@@ -238,6 +240,7 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - CRUD de projetos, solicitantes e atividades funcionando.
 - Dashboard consumindo a API própria.
 - Datas de atividades normalizadas para salvar e reabrir sem deslocamento de fuso.
+- Testes automatizados de integração cobrindo auth, CRUD e dashboard.
 - Legado Supabase/Lovable removido do caminho crítico.
 - Documentação de uso e comandos atualizada.
 
@@ -245,7 +248,6 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - Google OAuth.
 - Reset de senha.
-- Testes automatizados de integração.
 - Limpeza fina de tipos e contratos em payloads adicionais.
 
 ## Uso Local
