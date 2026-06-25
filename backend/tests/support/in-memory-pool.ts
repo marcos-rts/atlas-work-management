@@ -90,6 +90,7 @@ type DbState = {
   profiles: Map<string, { id: string; full_name: string | null; avatar_url: string | null; area: string | null; phone: string | null; created_at: Date; updated_at: Date }>;
   roles: Array<{ user_id: string; role: string }>;
   sessions: Map<string, SessionRow>;
+  passwordResets: Map<string, { id: string; user_id: string; token_hash: string; expires_at: Date; used_at: Date | null }>;
   projects: Map<string, ProjectRow>;
   requesters: Map<string, RequesterRow>;
   activities: Map<string, ActivityRow>;
@@ -162,6 +163,7 @@ export class InMemoryMysqlPool {
     profiles: new Map(),
     roles: [],
     sessions: new Map(),
+    passwordResets: new Map(),
     projects: new Map(),
     requesters: new Map(),
     activities: new Map(),
@@ -234,6 +236,12 @@ export class InMemoryMysqlPool {
       return rowsResult(session ? [session] : []);
     }
 
+    if (normalized.startsWith('SELECT id, user_id, token_hash, expires_at, used_at FROM password_resets WHERE token_hash = ? LIMIT 1')) {
+      const tokenHash = String(values[0] ?? '');
+      const reset = Array.from(this.state.passwordResets.values()).find((row) => row.token_hash === tokenHash) ?? null;
+      return rowsResult(reset ? [reset] : []);
+    }
+
     if (normalized.startsWith('INSERT INTO users (id, email, password_hash, full_name) VALUES (?, ?, ?, ?)')) {
       const [id, email, passwordHash, fullName] = values as [string, string, string, string];
       const timestamp = now();
@@ -284,11 +292,52 @@ export class InMemoryMysqlPool {
       return resultHeader();
     }
 
+    if (normalized.startsWith('INSERT INTO password_resets (id, user_id, token_hash, expires_at) VALUES (?, ?, ?, ?)')) {
+      const [id, userId, tokenHash, expiresAt] = values as [string, string, string, Date];
+      this.state.passwordResets.set(id, {
+        id,
+        user_id: userId,
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+        used_at: null,
+      });
+      return resultHeader();
+    }
+
+    if (normalized.startsWith('UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP(3) WHERE user_id = ? AND revoked_at IS NULL')) {
+      const userId = String(values[0] ?? '');
+      let affected = 0;
+      for (const session of this.state.sessions.values()) {
+        if (session.user_id === userId && !session.revoked_at) {
+          session.revoked_at = now();
+          affected += 1;
+        }
+      }
+      return resultHeader(affected);
+    }
+
     if (normalized.startsWith('UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND revoked_at IS NULL')) {
       const id = String(values[0] ?? '');
       const session = this.state.sessions.get(id);
       if (!session || session.revoked_at) return resultHeader(0);
       session.revoked_at = now();
+      return resultHeader(1);
+    }
+
+    if (normalized.startsWith('UPDATE password_resets SET used_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND used_at IS NULL')) {
+      const id = String(values[0] ?? '');
+      const reset = this.state.passwordResets.get(id);
+      if (!reset || reset.used_at) return resultHeader(0);
+      reset.used_at = now();
+      return resultHeader(1);
+    }
+
+    if (normalized.startsWith('UPDATE users SET password_hash = ? WHERE id = ?')) {
+      const [passwordHash, id] = values as [string, string];
+      const user = this.state.users.get(id);
+      if (!user) return resultHeader(0);
+      user.password_hash = passwordHash;
+      user.updated_at = now();
       return resultHeader(1);
     }
 
