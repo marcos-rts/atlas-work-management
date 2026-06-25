@@ -1,8 +1,10 @@
 import dotenv from "dotenv";
 import { z } from "zod";
 
-dotenv.config({ path: "backend/.env" });
-dotenv.config();
+if (process.env.NODE_ENV !== "test") {
+  dotenv.config({ path: "backend/.env" });
+  dotenv.config();
+}
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
