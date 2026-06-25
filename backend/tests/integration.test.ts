@@ -209,6 +209,44 @@ describe("backend integration", () => {
     });
   });
 
+  it("covers password reset request and confirmation", async () => {
+    await withServer(async ({ baseUrl }) => {
+      await registerAndLogin(baseUrl);
+
+      const requestResponse = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ email: "tester@atlas.test" }),
+      });
+      assert.equal(requestResponse.status, 202);
+      const requestBody = await jsonResponse(requestResponse);
+      assert.equal(requestBody.requested, true);
+      assert.ok(requestBody.reset_token);
+      assert.ok(requestBody.reset_url);
+
+      const confirmResponse = await fetch(`${baseUrl}/api/auth/password-reset/confirm`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ token: requestBody.reset_token, password: "newsecret123" }),
+      });
+      assert.equal(confirmResponse.status, 204);
+
+      const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "secret123" }),
+      });
+      assert.equal(oldLogin.status, 401);
+
+      const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "newsecret123" }),
+      });
+      assert.equal(newLogin.status, 200);
+    });
+  });
+
   it("covers projects and requesters CRUD", async () => {
     await withServer(async ({ baseUrl }) => {
       const { loginCookie } = await registerAndLogin(baseUrl);
