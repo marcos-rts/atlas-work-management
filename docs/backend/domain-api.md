@@ -55,6 +55,11 @@
 
 - `GET /api/dashboard/summary`
 
+### Categorias e tipos
+- CRUD autenticado em GET/POST /api/catalogs/categories e PATCH/DELETE /api/catalogs/categories/:id.
+- CRUD autenticado em GET/POST /api/catalogs/types e PATCH/DELETE /api/catalogs/types/:id.
+- A tela de atividades carrega esses catálogos e oferece seleção dos valores cadastrados.
+
 ### Metas
 
 - CRUD autenticado em `GET/POST /api/goals`, `PATCH/DELETE /api/goals/:id`.
