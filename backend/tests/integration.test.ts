@@ -420,6 +420,63 @@ describe("backend integration", () => {
     });
   });
 
+  it("covers operational attention, comments and history", async () => {
+    await withServer(async ({ baseUrl }) => {
+      const { loginCookie } = await registerAndLogin(baseUrl);
+
+      const projectResponse = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createProjectPayload()),
+      });
+      const project = await jsonResponse(projectResponse);
+
+      const activityResponse = await fetch(`${baseUrl}/api/activities`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(createActivityPayload({
+          status: "bloqueada",
+          due_at: "2026-06-01T10:00",
+          project_id: project.id,
+        })),
+      });
+      const activity = await jsonResponse(activityResponse);
+
+      const attentionResponse = await fetch(`${baseUrl}/api/activities/attention`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(attentionResponse.status, 200);
+      const attentionBody = await jsonResponse(attentionResponse);
+      assert.equal(attentionBody.total >= 1, true);
+      assert.equal(attentionBody.blocked >= 1, true);
+      assert.equal(attentionBody.data[0].id, activity.id);
+      assert.ok(attentionBody.data[0].reason.length > 0);
+
+      const commentResponse = await fetch(`${baseUrl}/api/activities/${activity.id}/comments`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify({ content: "Dependência externa aguardando liberação." }),
+      });
+      assert.equal(commentResponse.status, 201);
+
+      const commentsResponse = await fetch(`${baseUrl}/api/activities/${activity.id}/comments`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(commentsResponse.status, 200);
+      const commentsBody = await jsonResponse(commentsResponse);
+      assert.equal(commentsBody.total, 1);
+      assert.equal(commentsBody.data[0].content, "Dependência externa aguardando liberação.");
+
+      const historyResponse = await fetch(`${baseUrl}/api/activities/${activity.id}/history`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(historyResponse.status, 200);
+      const historyBody = await jsonResponse(historyResponse);
+      assert.equal(historyBody.total >= 2, true);
+      assert.equal(historyBody.data[0].event_type, "comment_added");
+    });
+  });
+
   it("covers dashboard summary and health endpoints", async () => {
     await withServer(async ({ baseUrl }) => {
       const { loginCookie } = await registerAndLogin(baseUrl);
