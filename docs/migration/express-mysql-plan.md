@@ -62,7 +62,7 @@ React/TanStack Start
 - Base de CORS, segurança, logging e pool MySQL/MariaDB preparada.
 - Auth própria com JWT e sessão persistida já tem scaffold inicial no backend.
 - CRUD REST inicial de projects, requesters, activities e dashboard summary já existe no backend.
-- Front já foi migrado para um client HTTP próprio; os fluxos de Google OAuth e recuperação de senha ficaram como backlog explícito e não entram neste corte.
+- Front já foi migrado para um client HTTP próprio; o Google OAuth ficou como backlog explícito e não entra neste corte. O reset de senha já foi entregue nesta base.
 - A entrega de GitHub/repositório e colaboradores vinculados a projetos foi concluída e documentada em `docs/issues/closed/001-github-colaboradores-autopreenchimento.md`.
 - Os arquivos legados do Supabase/Lovable foram removidos do caminho crítico do app.
 
@@ -85,7 +85,7 @@ React/TanStack Start
 - Criar recuperação e redefinição de senha.
 - Criar tabela de usuários, papéis e tokens de sessão.
 - Substituir `useAuth` e a proteção de rotas do front.
-- Backlog deste corte: Google OAuth e reset de senha continuam fora do escopo imediato.
+- Backlog deste corte: Google OAuth continua fora do escopo imediato.
 
 ### Fase 3 - Schema do banco
 - Migrar `profiles`, `user_roles`, `projects`, `activities`, `requesters` e `comments`.
@@ -175,6 +175,6 @@ React/TanStack Start
 A migração só deve ser considerada concluída quando:
 - O front não depender mais do SDK Supabase no fluxo principal.
 - Login/cadastro funcionarem na API nova.
-- Recuperação de senha e OAuth Google ficarem implementados ou documentados como backlog assumido.
+- OAuth Google ficar implementado ou documentado como backlog assumido.
 - CRUDs principais funcionarem com o novo banco.
 - O changelog estiver sendo gerado pelo fluxo de release.
