@@ -2,6 +2,29 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.2.1](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.0...v0.2.1) (2026-07-21)
+
+
+### Documentação
+
+* **goals:** adicionar documentação para controle de metas e endpoints da API [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([f2175e3](https://github.com/marcos-rts/Atlas-RTS_LW/commit/f2175e3a0dfcaca40b63585cc48f7d649ebd3a6e))
+
+
+### Funcionalidades
+
+* **app-layout:** adicionar ícone de metas ao menu de navegação [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([71390a6](https://github.com/marcos-rts/Atlas-RTS_LW/commit/71390a68db37c8cb22582a1e3be32473e26359db))
+* **database:** criar tabela de metas com campos e restrições necessárias [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([caa2c8e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/caa2c8ed662ab4ba56fb8f2fd07afbc96f762f4b))
+* **goals:** adicionar funções e tipos para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([b132e41](https://github.com/marcos-rts/Atlas-RTS_LW/commit/b132e41c3ec7169c573090ed9cd948f91ecebff4))
+* **goals:** adicionar rota para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([dee0dad](https://github.com/marcos-rts/Atlas-RTS_LW/commit/dee0dad7be16657096501bc9cf577117bfabdb35))
+* **goals:** adicionar rotas para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([409c61c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/409c61c1a83f3b64be0a36ed0564abe6598b041e))
+* **goals:** implementar esquema e funções para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([2bb728a](https://github.com/marcos-rts/Atlas-RTS_LW/commit/2bb728a683b4cc509b2dc8b203307ff4132be14b))
+* **goals:** implementar página de gerenciamento de metas  [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([c0808d2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/c0808d2c6e881ecd7ae8ac902d5a5b03775002fb))
+
+
+### Manutenção
+
+* **merge:** merge branch ([d3bf950](https://github.com/marcos-rts/Atlas-RTS_LW/commit/d3bf9502173714d9ceee94548e6b699f29a0f655)), closes [feature/#6](https://github.com/feature/Atlas-RTS_LW/issues/6)
+
 ## [0.2.0](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.1.3...v0.2.0) (2026-07-21)
 
 
