@@ -7,6 +7,7 @@ import {
   LogOut,
   Search,
   Target,
+  Tags,
 } from "lucide-react";
 import { signOut } from "@/integrations/api/auth";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,6 +26,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/activities", label: "Atividades", icon: ListChecks },
   { to: "/goals", label: "Metas", icon: Target },
+  { to: "/catalogs", label: "Categorias e tipos", icon: Tags },
   { to: "/projects", label: "Projetos", icon: FolderKanban },
   { to: "/requesters", label: "Solicitantes", icon: Users },
 ] as const;

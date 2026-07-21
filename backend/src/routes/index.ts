@@ -6,6 +6,7 @@ import { healthRouter } from "./health.js";
 import { projectsRouter } from "./projects.js";
 import { requestersRouter } from "./requesters.js";
 import { goalsRouter } from "./goals.js";
+import { catalogsRouter } from "./catalogs.js";
 
 export const apiRouter = Router();
 
@@ -14,5 +15,6 @@ apiRouter.use("/projects", projectsRouter);
 apiRouter.use("/requesters", requestersRouter);
 apiRouter.use("/activities", activitiesRouter);
 apiRouter.use("/goals", goalsRouter);
+apiRouter.use("/catalogs", catalogsRouter);
 apiRouter.use("/dashboard", dashboardRouter);
 apiRouter.use(healthRouter);
