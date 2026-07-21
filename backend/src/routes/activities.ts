@@ -7,11 +7,32 @@ import {
   listActivities,
   updateActivity,
 } from "../domain/repository.js";
-import { activityBaseSchema, listActivitiesQuerySchema } from "../domain/schemas.js";
+import {
+  activityBaseSchema,
+  activityCommentSchema,
+  listActivitiesQuerySchema,
+} from "../domain/schemas.js";
+import {
+  createActivityComment,
+  createActivityEvent,
+  listActivityComments,
+  listActivityEvents,
+  listOperationalAttention,
+} from "../domain/operational.js";
 
 export const activitiesRouter = Router();
 
 activitiesRouter.use(requireAuth);
+
+activitiesRouter.get("/attention", async (_req, res) => {
+  const pool = getPool();
+  if (!pool) {
+    return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const result = await listOperationalAttention(pool, 8);
+  return res.json(result);
+});
 
 activitiesRouter.get("/", async (req, res) => {
   const pool = getPool();
@@ -24,6 +45,55 @@ activitiesRouter.get("/", async (req, res) => {
   return res.json(result);
 });
 
+activitiesRouter.get("/:id/comments", async (req, res) => {
+  const pool = getPool();
+  if (!pool) {
+    return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const result = await listActivityComments(pool, req.params.id);
+  return res.json(result);
+});
+
+activitiesRouter.get("/:id/history", async (req, res) => {
+  const pool = getPool();
+  if (!pool) {
+    return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const result = await listActivityEvents(pool, req.params.id);
+  return res.json(result);
+});
+
+activitiesRouter.post("/:id/comments", async (req, res) => {
+  const pool = getPool();
+  if (!pool) {
+    return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const payload = activityCommentSchema.parse(req.body);
+  const auth = (req as AuthenticatedRequest).auth;
+  if (!auth) {
+    return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
+  }
+
+  const id = await createActivityComment(pool, {
+    activityId: req.params.id,
+    authorId: auth.userId,
+    content: payload.content,
+  });
+
+  await createActivityEvent(pool, {
+    activityId: req.params.id,
+    actorId: auth.userId,
+    eventType: "comment_added",
+    summary: "Comentário adicionado",
+    details: JSON.stringify({ comment_id: id }),
+  });
+
+  return res.status(201).json({ id });
+});
+
 activitiesRouter.post("/", async (req, res) => {
   const pool = getPool();
   if (!pool) {
@@ -33,6 +103,15 @@ activitiesRouter.post("/", async (req, res) => {
   const payload = activityBaseSchema.parse(req.body);
   const auth = (req as AuthenticatedRequest).auth;
   const id = await createActivity(pool, payload, auth?.userId ?? null);
+
+  await createActivityEvent(pool, {
+    activityId: id,
+    actorId: auth?.userId ?? null,
+    eventType: "created",
+    summary: "Atividade criada",
+    details: JSON.stringify({ status: payload.status, due_at: payload.due_at }),
+  });
+
   return res.status(201).json({ id });
 });
 
@@ -47,6 +126,16 @@ activitiesRouter.patch("/:id", async (req, res) => {
   if (!updated) {
     return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
+
+  const auth = (req as AuthenticatedRequest).auth;
+  await createActivityEvent(pool, {
+    activityId: req.params.id,
+    actorId: auth?.userId ?? null,
+    eventType: "updated",
+    summary: "Atividade atualizada",
+    details: JSON.stringify({ status: payload.status, priority: payload.priority, due_at: payload.due_at }),
+  });
+
   return res.json({ updated: true });
 });
 
@@ -56,9 +145,18 @@ activitiesRouter.delete("/:id", async (req, res) => {
     return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
   }
 
+  const auth = (req as AuthenticatedRequest).auth;
   const removed = await deleteActivity(pool, req.params.id);
   if (!removed) {
     return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
+
+  await createActivityEvent(pool, {
+    activityId: req.params.id,
+    actorId: auth?.userId ?? null,
+    eventType: "deleted",
+    summary: "Atividade removida",
+  });
+
   return res.status(204).send();
 });
