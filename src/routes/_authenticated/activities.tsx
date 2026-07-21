@@ -47,6 +47,7 @@ import {
 } from "@/lib/constants";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
+import { listCatalog, type CatalogItem } from "@/integrations/api/catalogs";
 
 export const Route = createFileRoute("/_authenticated/activities")({
   head: () => ({ meta: [{ title: "Atividades - Atlas" }] }),
@@ -85,7 +86,7 @@ type ActivityFormValues = {
 
 function parseList(value: string) {
   return value
-    .split(',')
+    .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
 }
@@ -112,6 +113,16 @@ function ActivitiesPage() {
   const { data: requesters = [] } = useQuery({
     queryKey: ["requesters-min"],
     queryFn: listRequesters,
+  });
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ["catalog", "categories"],
+    queryFn: () => listCatalog("categories"),
+  });
+
+  const { data: activityTypes = [] } = useQuery({
+    queryKey: ["catalog", "types"],
+    queryFn: () => listCatalog("types"),
   });
 
   const filtered = useMemo(
@@ -219,6 +230,8 @@ function ActivitiesPage() {
               initial={editing ?? undefined}
               projects={projects}
               requesters={requesters}
+              categories={categories}
+              activityTypes={activityTypes}
               onSubmit={(v) => upsert.mutate(v)}
               loading={upsert.isPending}
             />
@@ -313,9 +326,11 @@ function ActivitiesPage() {
                       )}
                       {(a.github_repo_url || a.github_collaborators?.length) && (
                         <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
-                          {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                          {a.github_repo_url && (
+                            <div className="truncate">GitHub: {a.github_repo_url}</div>
+                          )}
                           {a.github_collaborators?.length ? (
-                            <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                            <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
                           ) : null}
                         </div>
                       )}
@@ -360,9 +375,11 @@ function ActivitiesPage() {
                     )}
                     {(a.github_repo_url || a.github_collaborators?.length) && (
                       <div className="mt-1 text-[10px] text-muted-foreground">
-                        {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                        {a.github_repo_url && (
+                          <div className="truncate">GitHub: {a.github_repo_url}</div>
+                        )}
                         {a.github_collaborators?.length ? (
-                          <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                          <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
                         ) : null}
                       </div>
                     )}
@@ -434,12 +451,16 @@ function ActivityForm({
   initial,
   projects,
   requesters,
+  categories,
+  activityTypes,
   onSubmit,
   loading,
 }: {
   initial?: Activity;
   projects: Project[];
   requesters: { id: string; name: string }[];
+  categories: CatalogItem[];
+  activityTypes: CatalogItem[];
   onSubmit: (v: ActivityFormValues) => void;
   loading: boolean;
 }) {
@@ -465,7 +486,7 @@ function ActivityForm({
     assignee_id: initial?.assignee_id ?? "",
     has_github: Boolean(initial?.has_github),
     github_repo_url: initial?.github_repo_url ?? "",
-    github_collaborators: initial?.github_collaborators?.join(', ') ?? "",
+    github_collaborators: initial?.github_collaborators?.join(", ") ?? "",
     github_issue_number: initial?.github_issue_number ?? "",
     github_issue_url: initial?.github_issue_url ?? "",
     github_pr_number: initial?.github_pr_number ?? "",
@@ -518,7 +539,10 @@ function ActivityForm({
       let changed = false;
       const next = { ...current };
 
-      if (!next.has_github && (project.has_github || project.github_repo_url || project.github_collaborators?.length)) {
+      if (
+        !next.has_github &&
+        (project.has_github || project.github_repo_url || project.github_collaborators?.length)
+      ) {
         next.has_github = true;
         changed = true;
       }
@@ -527,7 +551,7 @@ function ActivityForm({
         changed = true;
       }
       if (!next.github_collaborators && project.github_collaborators?.length) {
-        next.github_collaborators = project.github_collaborators.join(', ');
+        next.github_collaborators = project.github_collaborators.join(", ");
         changed = true;
       }
 
@@ -544,9 +568,7 @@ function ActivityForm({
           project_id: form.project_id || null,
           requester_id: form.requester_id || null,
           assignee_id: form.assignee_id || null,
-          tags: form.tags
-            ? parseList(form.tags)
-            : [],
+          tags: form.tags ? parseList(form.tags) : [],
           start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
           due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
           completed_at: form.completed_at ? new Date(form.completed_at).toISOString() : null,
@@ -579,17 +601,43 @@ function ActivityForm({
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label>Categoria</Label>
-          <Input
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          />
+          <Select
+            value={form.category || "none"}
+            onValueChange={(value) => setForm({ ...form, category: value === "none" ? "" : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">— Nenhuma —</SelectItem>
+              {categories.map((item) => (
+                <SelectItem key={item.id} value={item.name}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label>Tipo</Label>
-          <Input
-            value={form.activity_type}
-            onChange={(e) => setForm({ ...form, activity_type: e.target.value })}
-          />
+          <Select
+            value={form.activity_type || "none"}
+            onValueChange={(value) =>
+              setForm({ ...form, activity_type: value === "none" ? "" : value })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">— Nenhum —</SelectItem>
+              {activityTypes.map((item) => (
+                <SelectItem key={item.id} value={item.name}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label>Status</Label>
@@ -850,7 +898,10 @@ function ActivityForm({
             <h4 className="text-sm font-medium">Comentários recentes</h4>
             <div className="space-y-2">
               {(commentsQuery.data?.data ?? []).map((item) => (
-                <div key={item.id} className="rounded-md border border-border bg-background p-3 text-sm">
+                <div
+                  key={item.id}
+                  className="rounded-md border border-border bg-background p-3 text-sm"
+                >
                   <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                     <span>{item.author_name ?? item.author_email ?? "Sistema"}</span>
                     <span>{new Date(item.created_at).toLocaleString()}</span>
@@ -870,7 +921,10 @@ function ActivityForm({
             <h4 className="text-sm font-medium">Histórico operacional</h4>
             <div className="space-y-2">
               {(historyQuery.data?.data ?? []).map((item) => (
-                <div key={item.id} className="rounded-md border border-border bg-background p-3 text-sm">
+                <div
+                  key={item.id}
+                  className="rounded-md border border-border bg-background p-3 text-sm"
+                >
                   <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
                     <span>{item.summary}</span>
                     <span>{new Date(item.created_at).toLocaleString()}</span>
