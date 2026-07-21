@@ -94,6 +94,8 @@ type DbState = {
   projects: Map<string, ProjectRow>;
   requesters: Map<string, RequesterRow>;
   activities: Map<string, ActivityRow>;
+  comments: Map<string, Array<{ id: string; activity_id: string; author_id: string; content: string; created_at: Date; updated_at: Date }>>;
+  activityEvents: Map<string, Array<{ id: string; activity_id: string; actor_id: string | null; event_type: string; summary: string; details: string | null; created_at: Date }>>;
 };
 
 function now() {
@@ -167,6 +169,8 @@ export class InMemoryMysqlPool {
     projects: new Map(),
     requesters: new Map(),
     activities: new Map(),
+    comments: new Map(),
+    activityEvents: new Map(),
   };
 
   private snapshot: DbState | null = null;
@@ -242,6 +246,39 @@ export class InMemoryMysqlPool {
       return rowsResult(reset ? [reset] : []);
     }
 
+    if (normalized.startsWith('SELECT c.id, c.activity_id, c.author_id, c.content, c.created_at, c.updated_at, u.full_name AS author_name, u.email AS author_email')) {
+      const activityId = String(values[0] ?? '');
+      const rows = this.state.comments.get(activityId) ?? [];
+      const withAuthors = rows.map((row) => ({
+        id: row.id,
+        activity_id: row.activity_id,
+        author_id: row.author_id,
+        content: row.content,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        author_name: this.state.users.get(row.author_id)?.full_name ?? null,
+        author_email: this.state.users.get(row.author_id)?.email ?? null,
+      }));
+      return rowsResult(withAuthors);
+    }
+
+    if (normalized.startsWith('SELECT e.id, e.activity_id, e.actor_id, e.event_type, e.summary, e.details, e.created_at, u.full_name AS actor_name, u.email AS actor_email')) {
+      const activityId = String(values[0] ?? '');
+      const rows = (this.state.activityEvents.get(activityId) ?? []).slice().sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
+      const withActors = rows.map((row) => ({
+        id: row.id,
+        activity_id: row.activity_id,
+        actor_id: row.actor_id,
+        event_type: row.event_type,
+        summary: row.summary,
+        details: row.details,
+        created_at: row.created_at,
+        actor_name: row.actor_id ? (this.state.users.get(row.actor_id)?.full_name ?? null) : null,
+        actor_email: row.actor_id ? (this.state.users.get(row.actor_id)?.email ?? null) : null,
+      }));
+      return rowsResult(withActors);
+    }
+
     if (normalized.startsWith('INSERT INTO users (id, email, password_hash, full_name) VALUES (?, ?, ?, ?)')) {
       const [id, email, passwordHash, fullName] = values as [string, string, string, string];
       const timestamp = now();
@@ -301,6 +338,23 @@ export class InMemoryMysqlPool {
         expires_at: expiresAt,
         used_at: null,
       });
+      return resultHeader();
+    }
+
+    if (normalized.startsWith('INSERT INTO comments (id, activity_id, author_id, content) VALUES (?, ?, ?, ?)')) {
+      const [id, activityId, authorId, content] = values as [string, string, string, string];
+      const list = this.state.comments.get(activityId) ?? [];
+      const row = { id, activity_id: activityId, author_id: authorId, content, created_at: now(), updated_at: now() };
+      list.push(row);
+      this.state.comments.set(activityId, list);
+      return resultHeader();
+    }
+
+    if (normalized.startsWith('INSERT INTO activity_events (id, activity_id, actor_id, event_type, summary, details) VALUES (?, ?, ?, ?, ?, ?)')) {
+      const [id, activityId, actorId, eventType, summary, details] = values as [string, string, string | null, string, string, string | null];
+      const list = this.state.activityEvents.get(activityId) ?? [];
+      list.push({ id, activity_id: activityId, actor_id: actorId, event_type: eventType, summary, details, created_at: now() });
+      this.state.activityEvents.set(activityId, list);
       return resultHeader();
     }
 
