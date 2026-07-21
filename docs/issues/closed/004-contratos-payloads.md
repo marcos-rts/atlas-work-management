@@ -10,7 +10,7 @@
 
 ## Status
 
-`open`
+`closed`
 
 ## Resumo
 
@@ -18,9 +18,9 @@ Eliminar os últimos `Record<string, unknown>` e fechar contratos explícitos pa
 
 ## Contexto
 
-A camada de domínio já foi endurecida nos fluxos principais, mas ainda há espaço para tipar melhor os contratos que circulam entre front e backend.
+A camada de domínio foi endurecida nos fluxos principais e os contratos soltos remanescentes foram substituídos por tipos explícitos próximos aos schemas.
 
-## Escopo
+## Escopo entregue
 
 - Revisar payloads remanescentes da API.
 - Substituir contratos soltos por tipos explícitos.
@@ -32,12 +32,12 @@ A camada de domínio já foi endurecida nos fluxos principais, mas ainda há esp
 - Mudar o schema do banco sem necessidade.
 - Reimplementar fluxos já aprovados no smoke test.
 
-## Critérios de Aceite
+## Critérios de aceite atendidos
 
-- [ ] Os payloads principais deixam de usar contratos soltos.
-- [ ] O TypeScript aponta divergências antes de chegar em runtime.
-- [ ] O front continua compilando sem ajuste manual do consumidor.
-- [ ] O comportamento funcional permanece o mesmo.
+- [x] Os payloads principais deixam de usar contratos soltos.
+- [x] O TypeScript aponta divergências antes de chegar em runtime.
+- [x] O front continua compilando sem ajuste manual do consumidor.
+- [x] O comportamento funcional permanece o mesmo.
 
 ## Observações Técnicas
 

@@ -21,7 +21,7 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 - Login com e-mail e senha
 - Perfis de usuário automáticos
 - **RBAC** com 3 papéis: `admin`, `gestor`, `usuario`
-- Google OAuth e recuperação de senha ficam no backlog desta fase
+- Google OAuth fica no backlog desta fase
 
 ### Dashboard Executivo
 - 7 métricas principais (total, abertas, em andamento, concluídas, atrasadas, projetos ativos/concluídos)
@@ -202,15 +202,17 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - O scaffold inicial do backend vive em `backend/`.
 - Execute `npm run backend:dev` para subir a API local com healthcheck.
+- Execute `npm run test:integration` para rodar a suíte de integração do backend.
+- Execute `npm test` como atalho para a mesma suíte.
 - O front já consome a API própria via `src/integrations/api/*`.
 - O front usa `/api` por padrão no dev com proxy. Se precisar chamar a API direto, ajuste `VITE_API_BASE_URL`.
 
 ## Auth Própria
 
-- Endpoints ativos: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`.
+- Endpoints ativos: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/password-reset/request`, `POST /api/auth/password-reset/confirm`.
 - Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
 - O front usa `credentials: include` e depende do cookie httpOnly emitido pela API.
-- Backlog explícito: Google OAuth e reset de senha.
+- Backlog explícito: Google OAuth.
 
 ## API de Domínio
 
@@ -235,18 +237,17 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - Front migrado para API própria em Express.
 - Banco apontando para MySQL/MariaDB.
 - Auth local funcional com sessão em cookie.
+- Reset de senha funcional com invalidação de sessões antigas.
 - CRUD de projetos, solicitantes e atividades funcionando.
 - Dashboard consumindo a API própria.
 - Datas de atividades normalizadas para salvar e reabrir sem deslocamento de fuso.
+- Testes automatizados de integração cobrindo auth, CRUD, dashboard e reset de senha.
 - Legado Supabase/Lovable removido do caminho crítico.
 - Documentação de uso e comandos atualizada.
 
 ### Backlog
 
 - Google OAuth.
-- Reset de senha.
-- Testes automatizados de integração.
-- Limpeza fina de tipos e contratos em payloads adicionais.
 
 ## Uso Local
 
@@ -302,7 +303,7 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 - Plano de migração para Express + MySQL/MariaDB: `docs/migration/express-mysql-plan.md`
 - Fluxo de release com changelog: `docs/release/standard-version.md`
-- OAuth Google e reset de senha permanecem no backlog e não entram neste corte.
+- OAuth Google permanece no backlog e não entra neste corte.
 
 ## Roadmap (Futuro)
 

@@ -82,6 +82,60 @@ export type DashboardSummary = {
   };
 };
 
+export type OperationalAttentionItem = {
+  id: string;
+  name: string;
+  status: string;
+  priority: string;
+  urgency: string;
+  impact: string;
+  priority_score: number;
+  due_at: string | null;
+  created_at: string;
+  days_open: number;
+  days_overdue: number;
+  attention_score: number;
+  reason: string;
+  action: string;
+  escalation: string;
+  severity: "low" | "medium" | "high";
+  has_github: boolean;
+  project_id: string | null;
+  requester_id: string | null;
+};
+
+export type ActivityComment = {
+  id: string;
+  activity_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  author_name: string | null;
+  author_email: string | null;
+};
+
+export type ActivityEvent = {
+  id: string;
+  activity_id: string;
+  actor_id: string | null;
+  event_type: string;
+  summary: string;
+  details: string | null;
+  created_at: string;
+  actor_name: string | null;
+  actor_email: string | null;
+};
+
+export type OperationalAttentionSummary = {
+  data: OperationalAttentionItem[];
+  total: number;
+  blocked: number;
+  overdue: number;
+  due_today: number;
+  aging: number;
+};
+
 type ListResponse<T> = {
   data: T[];
   total: number;
@@ -140,6 +194,22 @@ export type ActivityInput = {
   tags?: string[];
   notes?: string | null;
 };
+
+export async function getOperationalAttention() {
+  return api.get<OperationalAttentionSummary>("/api/activities/attention");
+}
+
+export async function listActivityComments(activityId: string) {
+  return api.get<{ data: ActivityComment[]; total: number }>(`/api/activities/${activityId}/comments`);
+}
+
+export async function addActivityComment(activityId: string, content: string) {
+  return api.post<{ id: string }>(`/api/activities/${activityId}/comments`, { content });
+}
+
+export async function listActivityHistory(activityId: string) {
+  return api.get<{ data: ActivityEvent[]; total: number }>(`/api/activities/${activityId}/history`);
+}
 
 export async function listProjects() {
   return (await api.get<ListResponse<Project>>("/api/projects", { limit: 100, offset: 0 })).data;

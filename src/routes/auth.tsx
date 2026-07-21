@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { getCurrentUser, signIn, signUp } from "@/integrations/api/auth";
+import { getCurrentUser, requestPasswordReset, signIn, signUp } from "@/integrations/api/auth";
 import { getErrorMessage } from "@/lib/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,10 +73,23 @@ function AuthPage() {
 
   async function handleForgot(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setLoading(true);
-    toast("Recuperação de senha fica no backlog desta fase interna.");
-    setTab("signin");
-    setLoading(false);
+    const fd = new FormData(e.currentTarget);
+    try {
+      const email = emailSchema.parse(fd.get("email"));
+      setLoading(true);
+      const response = await requestPasswordReset({ email });
+      if (response.reset_url) {
+        toast.success("Link de redefinição preparado.");
+        window.location.assign(response.reset_url);
+        return;
+      }
+      toast.success("Se o e-mail existir, o link foi solicitado com sucesso.");
+      setTab("signin");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, "Erro ao solicitar redefinição"));
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function handleGoogle() {

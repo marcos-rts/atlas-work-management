@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, ResultSetHeader } from "mysql2/promise";
 import type { ActivityRow, DashboardSummary, ProjectRow, RequesterRow } from "./types.js";
+import type { ActivityInput, ProjectInput, RequesterInput, ListActivitiesQuery, ListProjectsQuery, ListRequestersQuery } from "./schemas.js";
 
 async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
   const db = pool as unknown as {
@@ -93,7 +94,7 @@ async function findProjectGithubById(pool: Pool, projectId: string) {
 
 export async function listProjects(
   pool: Pool,
-  params: { limit: number; offset: number; status?: ProjectRow["status"] },
+  params: ListProjectsQuery,
 ) {
   const where: string[] = [];
   const values: unknown[] = [];
@@ -125,7 +126,7 @@ export async function listProjects(
 
 export async function createProject(
   pool: Pool,
-  input: Record<string, unknown>,
+  input: ProjectInput,
   createdBy: string | null,
 ) {
   const id = randomUUID();
@@ -156,7 +157,7 @@ export async function createProject(
   return id;
 }
 
-export async function updateProject(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateProject(pool: Pool, id: string, input: ProjectInput) {
   const [result] = await execute(
     pool,
     `UPDATE projects SET
@@ -190,7 +191,7 @@ export async function deleteProject(pool: Pool, id: string) {
 
 export async function listRequesters(
   pool: Pool,
-  params: { limit: number; offset: number; search?: string },
+  params: ListRequestersQuery,
 ) {
   const where: string[] = [];
   const values: unknown[] = [];
@@ -217,7 +218,7 @@ export async function listRequesters(
 
 export async function createRequester(
   pool: Pool,
-  input: Record<string, unknown>,
+  input: RequesterInput,
   createdBy: string | null,
 ) {
   const id = randomUUID();
@@ -238,7 +239,7 @@ export async function createRequester(
   return id;
 }
 
-export async function updateRequester(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateRequester(pool: Pool, id: string, input: RequesterInput) {
   const [result] = await execute(
     pool,
     `UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ?`,
@@ -261,15 +262,7 @@ export async function deleteRequester(pool: Pool, id: string) {
 
 export async function listActivities(
   pool: Pool,
-  params: {
-    limit: number;
-    offset: number;
-    status?: ActivityRow["status"];
-    priority?: ActivityRow["priority"];
-    project_id?: string;
-    requester_id?: string;
-    search?: string;
-  },
+  params: ListActivitiesQuery,
 ) {
   const where: string[] = [];
   const values: unknown[] = [];
@@ -318,7 +311,7 @@ export async function listActivities(
 
 export async function createActivity(
   pool: Pool,
-  input: Record<string, unknown>,
+  input: ActivityInput,
   createdBy: string | null,
 ) {
   const id = randomUUID();
@@ -378,7 +371,7 @@ export async function createActivity(
   return id;
 }
 
-export async function updateActivity(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateActivity(pool: Pool, id: string, input: ActivityInput) {
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
     : [];

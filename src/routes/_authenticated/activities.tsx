@@ -8,6 +8,9 @@ import {
   createActivity,
   updateActivity,
   deleteActivity,
+  listActivityComments,
+  listActivityHistory,
+  addActivityComment,
   type Activity,
   type Project,
 } from "@/integrations/api/domain";
@@ -440,6 +443,7 @@ function ActivityForm({
   onSubmit: (v: ActivityFormValues) => void;
   loading: boolean;
 }) {
+  const qc = useQueryClient();
   const [form, setForm] = useState({
     name: initial?.name ?? "",
     description: initial?.description ?? "",
@@ -468,6 +472,38 @@ function ActivityForm({
     github_pr_url: initial?.github_pr_url ?? "",
     tags: initial?.tags?.join(", ") ?? "",
     notes: initial?.notes ?? "",
+  });
+
+  const [comment, setComment] = useState("");
+
+  const commentsQuery = useQuery({
+    queryKey: ["activity-comments", initial?.id],
+    queryFn: () => listActivityComments(initial!.id),
+    enabled: Boolean(initial?.id),
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ["activity-history", initial?.id],
+    queryFn: () => listActivityHistory(initial!.id),
+    enabled: Boolean(initial?.id),
+  });
+
+  const addCommentMutation = useMutation({
+    mutationFn: async () => {
+      if (!initial?.id) return;
+      const content = comment.trim();
+      if (!content) return;
+      await addActivityComment(initial.id, content);
+    },
+    onSuccess: () => {
+      setComment("");
+      if (initial?.id) {
+        qc.invalidateQueries({ queryKey: ["activity-comments", initial.id] });
+        qc.invalidateQueries({ queryKey: ["activity-history", initial.id] });
+      }
+      toast.success("Comentário registrado");
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   useEffect(() => {
@@ -779,6 +815,78 @@ function ActivityForm({
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
         />
       </div>
+
+      {initial?.id && (
+        <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
+          <div>
+            <h3 className="font-medium">Comentários operacionais</h3>
+            <p className="text-xs text-muted-foreground">
+              Registre contexto, bloqueios e próximos passos sem sair da atividade.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="activity-comment">Novo comentário</Label>
+            <Textarea
+              id="activity-comment"
+              rows={3}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Ex.: aguardando validação do time X"
+            />
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => addCommentMutation.mutate()}
+                disabled={!comment.trim() || addCommentMutation.isPending}
+              >
+                {addCommentMutation.isPending ? "Salvando..." : "Adicionar comentário"}
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Comentários recentes</h4>
+            <div className="space-y-2">
+              {(commentsQuery.data?.data ?? []).map((item) => (
+                <div key={item.id} className="rounded-md border border-border bg-background p-3 text-sm">
+                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span>{item.author_name ?? item.author_email ?? "Sistema"}</span>
+                    <span>{new Date(item.created_at).toLocaleString()}</span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p>
+                </div>
+              ))}
+              {(commentsQuery.data?.data ?? []).length === 0 && (
+                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                  Nenhum comentário ainda.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Histórico operacional</h4>
+            <div className="space-y-2">
+              {(historyQuery.data?.data ?? []).map((item) => (
+                <div key={item.id} className="rounded-md border border-border bg-background p-3 text-sm">
+                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span>{item.summary}</span>
+                    <span>{new Date(item.created_at).toLocaleString()}</span>
+                  </div>
+                  <p className="mt-2 text-sm">{item.details ? item.details : item.event_type}</p>
+                </div>
+              ))}
+              {(historyQuery.data?.data ?? []).length === 0 && (
+                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                  Nenhuma mudança registrada ainda.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <DialogFooter>
         <Button type="submit" disabled={loading}>

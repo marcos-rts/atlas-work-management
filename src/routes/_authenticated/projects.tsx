@@ -56,11 +56,34 @@ type ProjectFormValues = {
   notes: string;
 };
 
+function toDateInputValue(value: unknown) {
+  if (value === null || value === undefined || value === "") return "";
+  return String(value).slice(0, 10);
+}
+
 function parseList(value: string) {
   return value
-    .split(',')
+    .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+}
+
+function createProjectFormValues(initial?: Project, ownerId: string | null = null) {
+  return {
+    name: initial?.name ?? "",
+    description: initial?.description ?? "",
+    project_type: initial?.project_type ?? "",
+    parent_id: initial?.parent_id ?? "",
+    owner_id: initial?.owner_id ?? ownerId ?? "",
+    status: initial?.status ?? "planejado",
+    start_date: toDateInputValue(initial?.start_date),
+    end_date_planned: toDateInputValue(initial?.end_date_planned),
+    end_date_actual: toDateInputValue(initial?.end_date_actual),
+    has_github: initial?.has_github ?? false,
+    github_repo_url: initial?.github_repo_url ?? "",
+    github_collaborators: initial?.github_collaborators?.join(", ") ?? "",
+    notes: initial?.notes ?? "",
+  };
 }
 
 function ProjectsPage() {
@@ -134,6 +157,7 @@ function ProjectsPage() {
               <DialogTitle>{editing ? "Editar projeto" : "Novo projeto"}</DialogTitle>
             </DialogHeader>
             <ProjectForm
+              key={editing?.id ?? "new"}
               initial={editing ?? undefined}
               ownerId={user?.id ?? null}
               projects={projects}
@@ -173,9 +197,11 @@ function ProjectsPage() {
                 )}
                 {(p.github_repo_url || p.github_collaborators?.length) && (
                   <div className="space-y-1 rounded-md border border-border/60 bg-muted/20 p-2 text-[10px] text-muted-foreground">
-                    {p.github_repo_url && <div className="truncate">GitHub: {p.github_repo_url}</div>}
+                    {p.github_repo_url && (
+                      <div className="truncate">GitHub: {p.github_repo_url}</div>
+                    )}
                     {p.github_collaborators?.length ? (
-                      <div>Colaboradores: {p.github_collaborators.join(', ')}</div>
+                      <div>Colaboradores: {p.github_collaborators.join(", ")}</div>
                     ) : null}
                   </div>
                 )}
@@ -224,21 +250,7 @@ function ProjectForm({
   onSubmit: (v: ProjectFormValues) => void;
   loading: boolean;
 }) {
-  const [form, setForm] = useState({
-    name: initial?.name ?? "",
-    description: initial?.description ?? "",
-    project_type: initial?.project_type ?? "",
-    parent_id: initial?.parent_id ?? "",
-    owner_id: initial?.owner_id ?? ownerId ?? "",
-    status: initial?.status ?? "planejado",
-    start_date: initial?.start_date ?? "",
-    end_date_planned: initial?.end_date_planned ?? "",
-    end_date_actual: initial?.end_date_actual ?? "",
-    has_github: initial?.has_github ?? false,
-    github_repo_url: initial?.github_repo_url ?? "",
-    github_collaborators: initial?.github_collaborators?.join(', ') ?? "",
-    notes: initial?.notes ?? "",
-  });
+  const [form, setForm] = useState(() => createProjectFormValues(initial, ownerId));
 
   return (
     <form
