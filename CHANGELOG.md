@@ -2,6 +2,29 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.2.2](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.1...v0.2.2) (2026-07-21)
+
+
+### Documentação
+
+* **catalogs:** adicionar CRUD para categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([3c336fc](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3c336fcff1bc5a7f44de0b459699dfe475d474df))
+
+
+### Funcionalidades
+
+* **activities:** integrar categorias e tipos no formulário de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([c547cfa](https://github.com/marcos-rts/Atlas-RTS_LW/commit/c547cfa7bf9a719f0c56f4febfad0dfc7be1377b))
+* **catalogs:** adicionar ícone de categorias e tipos no menu de navegação [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([1676a3c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/1676a3cb004469815ee3e21baa90e3ae8c679beb))
+* **catalogs:** adicionar rota autenticada para gerenciamento de categorias [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([9a144a7](https://github.com/marcos-rts/Atlas-RTS_LW/commit/9a144a731be20b89bb93fb3dbacb2184d361033a))
+* **catalogs:** implementar API para gerenciamento de categorias e tipos [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([973e808](https://github.com/marcos-rts/Atlas-RTS_LW/commit/973e80810c3ca48854bd14710885f1b7de2805ec))
+* **catalogs:** implementar CRUD para categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([67518bb](https://github.com/marcos-rts/Atlas-RTS_LW/commit/67518bb12d15afab084bdabd970c8a121235d562))
+* **catalogs:** implementar página de gerenciamento de categorias e tipos [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([66feb50](https://github.com/marcos-rts/Atlas-RTS_LW/commit/66feb50a290ee65a18ffdf1167e99aacc5dae50d))
+* **migrations:** criar tabelas de categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([3a34d0e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3a34d0eff95a6ddd2d7378ff7752d83aa07d82ae))
+
+
+### Manutenção
+
+* **merge:** merge branchs ([dbbc680](https://github.com/marcos-rts/Atlas-RTS_LW/commit/dbbc68049eb4b13d728701560949344dd603da76)), closes [feature/#4](https://github.com/feature/Atlas-RTS_LW/issues/4) [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4)
+
 ### [0.2.1](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.0...v0.2.1) (2026-07-21)
 
 
