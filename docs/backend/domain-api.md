@@ -31,25 +31,36 @@
 ## Endpoints
 
 ### Projects
+
 - `GET /api/projects`
 - `POST /api/projects`
 - `PATCH /api/projects/:id`
 - `DELETE /api/projects/:id`
 
 ### Requesters
+
 - `GET /api/requesters`
 - `POST /api/requesters`
 - `PATCH /api/requesters/:id`
 - `DELETE /api/requesters/:id`
 
 ### Activities
+
 - `GET /api/activities`
 - `POST /api/activities`
 - `PATCH /api/activities/:id`
 - `DELETE /api/activities/:id`
 
 ### Dashboard
+
 - `GET /api/dashboard/summary`
+
+### Metas
+
+- CRUD autenticado em `GET/POST /api/goals`, `PATCH/DELETE /api/goals/:id`.
+- `GET /api/goals/dashboard` retorna totais, média de atingimento, distribuição por status e visão mensal.
+- Metas aceitam `target_value`, `current_value`, `unit`, `period_start`, `period_end` e vínculos opcionais com pessoa (`owner_id`), projeto (`project_id`) e atividade (`activity_id`).
+- O percentual de atingimento é calculado pela API a partir de `current_value / target_value`, limitado visualmente a 100% no front.
 
 ## Observação
 
