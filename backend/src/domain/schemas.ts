@@ -64,6 +64,8 @@ export const projectBaseSchema = z.object({
   has_github: z.preprocess(normalizeBooleanInput, z.boolean().default(false)),
   github_repo_url: nullableText,
   github_collaborators: z.array(z.string().trim().min(1).max(120)).default([]),
+  tags: z.array(z.string().trim().min(1).max(64)).default([]),
+  shared_with: z.array(z.union([idSchema, z.string().trim().email().max(255)])).default([]),
   notes: nullableText,
 });
 
@@ -102,6 +104,7 @@ export const activityBaseSchema = z.object({
   github_pr_number: nullableShortText,
   github_pr_url: nullableText,
   tags: z.array(z.string().trim().min(1).max(64)).default([]),
+  shared_with: z.array(z.union([idSchema, z.string().trim().email().max(255)])).default([]),
   notes: nullableText,
 });
 

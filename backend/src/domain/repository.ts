@@ -105,9 +105,16 @@ async function findProjectGithubById(pool: Pool, projectId: string) {
   };
 }
 
-export async function listProjects(pool: Pool, params: ListProjectsQuery) {
-  const where: string[] = [];
-  const values: unknown[] = [];
+export async function listProjects(
+  pool: Pool,
+  params: ListProjectsQuery,
+  userId: string,
+  userEmail: string,
+) {
+  const where: string[] = [
+    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+  ];
+  const values: unknown[] = [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -126,6 +133,8 @@ export async function listProjects(pool: Pool, params: ListProjectsQuery) {
     has_github: Boolean(row.has_github),
     github_repo_url: row.github_repo_url,
     github_collaborators: normalizeStringArray(row.github_collaborators),
+    tags: normalizeStringArray(row.tags),
+    shared_with: normalizeStringArray(row.shared_with),
   }));
   const total = await queryCount(
     pool,
@@ -142,8 +151,8 @@ export async function createProject(pool: Pool, input: ProjectInput, createdBy: 
     pool,
     `INSERT INTO projects (
       id, name, description, project_type, parent_id, owner_id, status,
-      start_date, end_date_planned, end_date_actual, has_github, github_repo_url, github_collaborators, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      start_date, end_date_planned, end_date_actual, has_github, github_repo_url, github_collaborators, tags, shared_with, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.name ?? null,
@@ -162,6 +171,8 @@ export async function createProject(pool: Pool, input: ProjectInput, createdBy: 
       ),
       normalizeGithubText(input.github_repo_url),
       serializeStringArray(input.github_collaborators),
+      serializeStringArray(input.tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       createdBy,
     ],
@@ -169,13 +180,13 @@ export async function createProject(pool: Pool, input: ProjectInput, createdBy: 
   return id;
 }
 
-export async function updateProject(pool: Pool, id: string, input: ProjectInput) {
+export async function updateProject(pool: Pool, id: string, input: ProjectInput, userId: string) {
   const [result] = await execute(
     pool,
     `UPDATE projects SET
       name = ?, description = ?, project_type = ?, parent_id = ?, owner_id = ?, status = ?,
-      start_date = ?, end_date_planned = ?, end_date_actual = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, notes = ?
-    WHERE id = ?`,
+      start_date = ?, end_date_planned = ?, end_date_actual = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, tags = ?, shared_with = ?, notes = ?
+    WHERE id = ? AND created_by = ?`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -193,15 +204,21 @@ export async function updateProject(pool: Pool, id: string, input: ProjectInput)
       ),
       normalizeGithubText(input.github_repo_url),
       serializeStringArray(input.github_collaborators),
+      serializeStringArray(input.tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       id,
+      userId,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteProject(pool: Pool, id: string) {
-  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ?", [id]);
+export async function deleteProject(pool: Pool, id: string, userId: string) {
+  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ? AND created_by = ?", [
+    id,
+    userId,
+  ]);
   return result.affectedRows;
 }
 
@@ -269,9 +286,16 @@ export async function deleteRequester(pool: Pool, id: string) {
   return result.affectedRows;
 }
 
-export async function listActivities(pool: Pool, params: ListActivitiesQuery) {
-  const where: string[] = [];
-  const values: unknown[] = [];
+export async function listActivities(
+  pool: Pool,
+  params: ListActivitiesQuery,
+  userId: string,
+  userEmail: string,
+) {
+  const where: string[] = [
+    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+  ];
+  const values: unknown[] = [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -321,6 +345,7 @@ export async function listActivities(pool: Pool, params: ListActivitiesQuery) {
     has_github: Boolean(row.has_github),
     github_collaborators: normalizeStringArray(row.github_collaborators),
     tags: normalizeStringArray(row.tags),
+    shared_with: normalizeStringArray(row.shared_with),
   }));
   const total = await queryCount(
     pool,
@@ -358,8 +383,8 @@ export async function createActivity(pool: Pool, input: ActivityInput, createdBy
       id, name, description, category, activity_type, status, external_id, demand_code,
       start_at, due_at, completed_at, estimated_hours, spent_hours, priority, urgency, impact,
       project_id, requester_id, assignee_id, has_github, github_repo_url, github_collaborators, github_issue_number,
-      github_issue_url, github_pr_number, github_pr_url, tags, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      github_issue_url, github_pr_number, github_pr_url, tags, shared_with, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.name ?? null,
@@ -388,6 +413,7 @@ export async function createActivity(pool: Pool, input: ActivityInput, createdBy
       input.github_pr_number ?? null,
       input.github_pr_url ?? null,
       serializeStringArray(tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       createdBy,
     ],
@@ -395,7 +421,7 @@ export async function createActivity(pool: Pool, input: ActivityInput, createdBy
   return id;
 }
 
-export async function updateActivity(pool: Pool, id: string, input: ActivityInput) {
+export async function updateActivity(pool: Pool, id: string, input: ActivityInput, userId: string) {
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
     : [];
@@ -421,8 +447,8 @@ export async function updateActivity(pool: Pool, id: string, input: ActivityInpu
       name = ?, description = ?, category = ?, activity_type = ?, status = ?, external_id = ?, demand_code = ?,
       start_at = ?, due_at = ?, completed_at = ?, estimated_hours = ?, spent_hours = ?, priority = ?, urgency = ?, impact = ?,
       project_id = ?, requester_id = ?, assignee_id = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, github_issue_number = ?,
-      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, notes = ?
-    WHERE id = ?`,
+      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, shared_with = ?, notes = ?
+    WHERE id = ? AND created_by = ?`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -450,19 +476,28 @@ export async function updateActivity(pool: Pool, id: string, input: ActivityInpu
       input.github_pr_number ?? null,
       input.github_pr_url ?? null,
       serializeStringArray(tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       id,
+      userId,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteActivity(pool: Pool, id: string) {
-  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ?", [id]);
+export async function deleteActivity(pool: Pool, id: string, userId: string) {
+  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ? AND created_by = ?", [
+    id,
+    userId,
+  ]);
   return result.affectedRows;
 }
 
-export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary> {
+export async function getDashboardSummary(
+  pool: Pool,
+  userId: string,
+  userEmail: string,
+): Promise<DashboardSummary> {
   const activityRows = await queryRows<{
     total?: number;
     abertas?: number;
@@ -477,7 +512,9 @@ export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary>
       SUM(CASE WHEN status IN ('em_desenvolvimento', 'em_homologacao') THEN 1 ELSE 0 END) AS em_andamento,
       SUM(CASE WHEN status = 'concluida' THEN 1 ELSE 0 END) AS concluidas,
       SUM(CASE WHEN due_at IS NOT NULL AND due_at < NOW() AND status <> 'concluida' THEN 1 ELSE 0 END) AS atrasadas
-    FROM activities`,
+    FROM activities
+    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
+    [userId, userId, userEmail],
   );
 
   const projectRows = await queryRows<{
@@ -490,7 +527,9 @@ export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary>
       COUNT(*) AS total,
       SUM(CASE WHEN status IN ('planejado', 'em_andamento', 'pausado') THEN 1 ELSE 0 END) AS ativos,
       SUM(CASE WHEN status = 'concluido' THEN 1 ELSE 0 END) AS concluidos
-    FROM projects`,
+    FROM projects
+    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
+    [userId, userId, userEmail],
   );
 
   return {

@@ -21,7 +21,9 @@ async function execute(pool: Pool, sql: string, values: unknown[] = []) {
 
 function normalizeStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    return value.filter(
+      (item): item is string => typeof item === "string" && item.trim().length > 0,
+    );
   }
   if (typeof value === "string" && value.trim()) {
     try {
@@ -159,11 +161,16 @@ export type ActivityEventRow = {
   actor_email: string | null;
 };
 
-export async function listOperationalAttention(pool: Pool, limit = 8) {
+export async function listOperationalAttention(
+  pool: Pool,
+  userId: string,
+  userEmail: string,
+  limit = 8,
+) {
   const activities = await queryRows<ActivityRow>(
     pool,
-    "SELECT * FROM activities ORDER BY priority_score DESC, created_at DESC LIMIT ?",
-    [limit * 4],
+    "SELECT * FROM activities WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) ORDER BY priority_score DESC, created_at DESC LIMIT ?",
+    [userId, userId, userEmail, limit * 4],
   );
 
   const data = activities
@@ -194,7 +201,13 @@ export async function listOperationalAttention(pool: Pool, limit = 8) {
     .filter((item) => item.severity !== "low" || item.days_open >= 7 || item.due_at)
     .sort((a, b) => {
       if (a.severity !== b.severity) {
-        return a.severity === "high" ? -1 : b.severity === "high" ? 1 : a.severity === "medium" ? -1 : 1;
+        return a.severity === "high"
+          ? -1
+          : b.severity === "high"
+            ? 1
+            : a.severity === "medium"
+              ? -1
+              : 1;
       }
       return b.attention_score - a.attention_score;
     })
@@ -203,7 +216,8 @@ export async function listOperationalAttention(pool: Pool, limit = 8) {
   return {
     data,
     total: data.length,
-    blocked: data.filter((item) => item.severity === "high" && item.reason === "Item bloqueado").length,
+    blocked: data.filter((item) => item.severity === "high" && item.reason === "Item bloqueado")
+      .length,
     overdue: data.filter((item) => item.reason.startsWith("Vencido")).length,
     due_today: data.filter((item) => item.reason === "Vence hoje").length,
     aging: data.filter((item) => item.days_open >= 7).length,
