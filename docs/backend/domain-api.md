@@ -55,6 +55,11 @@
 
 - `GET /api/dashboard/summary`
 
+### Filtros de atividades
+- A listagem de atividades aceita start_from, start_to, due_from e due_to no formato YYYY-MM-DD.
+- A interface oferece períodos rápidos de 7, 15 e 30 dias, além de período personalizado para sprint.
+- A aba Organizar agrupa as atividades por projeto, por meta vinculada e por atividades sem vínculo.
+
 ### Categorias e tipos
 - CRUD autenticado em GET/POST /api/catalogs/categories e PATCH/DELETE /api/catalogs/categories/:id.
 - CRUD autenticado em GET/POST /api/catalogs/types e PATCH/DELETE /api/catalogs/types/:id.
