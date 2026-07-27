@@ -200,7 +200,9 @@ export async function getOperationalAttention() {
 }
 
 export async function listActivityComments(activityId: string) {
-  return api.get<{ data: ActivityComment[]; total: number }>(`/api/activities/${activityId}/comments`);
+  return api.get<{ data: ActivityComment[]; total: number }>(
+    `/api/activities/${activityId}/comments`,
+  );
 }
 
 export async function addActivityComment(activityId: string, content: string) {
@@ -244,8 +246,24 @@ export async function deleteRequester(id: string) {
   return api.del(`/api/requesters/${id}`);
 }
 
-export async function listActivities() {
-  return (await api.get<ListResponse<Activity>>("/api/activities", { limit: 100, offset: 0 })).data;
+export type ActivityListFilters = {
+  status?: string;
+  priority?: string;
+  search?: string;
+  start_from?: string;
+  start_to?: string;
+  due_from?: string;
+  due_to?: string;
+};
+
+export async function listActivities(filters: ActivityListFilters = {}) {
+  return (
+    await api.get<ListResponse<Activity>>("/api/activities", {
+      limit: 100,
+      offset: 0,
+      ...filters,
+    })
+  ).data;
 }
 
 export async function createActivity(payload: ActivityInput) {
