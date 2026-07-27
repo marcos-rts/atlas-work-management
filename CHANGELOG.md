@@ -2,6 +2,26 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.2.3](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.2...v0.2.3) (2026-07-27)
+
+
+### Documentação
+
+* **atividades:** adicionar filtros e organização na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([3e68c93](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3e68c9313b7d1ec3f8dc2ed7b8db7e9a87696ee8))
+
+
+### Funcionalidades
+
+* **activities:** adicionar filtros e organização na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([d8f5bf7](https://github.com/marcos-rts/Atlas-RTS_LW/commit/d8f5bf7b1e7b1372b79beedfc65a32cc7f143f68))
+* **activities:** adicionar filtros na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([cd89794](https://github.com/marcos-rts/Atlas-RTS_LW/commit/cd89794034bd75625a9e7c739864fc6baf587312))
+* adicionar autenticação e informações do usuário nas rotas ([610b112](https://github.com/marcos-rts/Atlas-RTS_LW/commit/610b1127b45152fea37d0249af23a9ec29dceada))
+* adicionar suporte a compartilhamento e tags em atividades e projetos ([bcc1dea](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bcc1dea5ea2892ba8ce68e58a4e19468e069d13e))
+* adicionar suporte a tags e compartilhamento em projetos e atividades ([00fcf02](https://github.com/marcos-rts/Atlas-RTS_LW/commit/00fcf0202329c853455c260755aa61d596fe8b58))
+* **migrations:** adicionar colunas de tags e compartilhamento nas tabelas de projetos e atividades ([0c61da5](https://github.com/marcos-rts/Atlas-RTS_LW/commit/0c61da54b3d35f7de5f9bde5926a05c833758702))
+* **schemas:** adicionar campos de filtro de datas na consulta de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([bd370b2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bd370b220af63a350264a73debaa91d23ffe33ab))
+* **users:** adicionar função para listar usuários com filtros de pesquisa ([91c1735](https://github.com/marcos-rts/Atlas-RTS_LW/commit/91c1735279a6f44b74ac18a475cebc2843abbcf3))
+* **users:** adicionar função para listar usuários e atualizar tipos de projeto ([b7dbce2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/b7dbce258953afc5ee84d9cd1aad7a3027243436))
+
 ### [0.2.2](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.1...v0.2.2) (2026-07-21)
 
 
