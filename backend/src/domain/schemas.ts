@@ -124,6 +124,10 @@ export const listActivitiesQuerySchema = paginationSchema.extend({
   project_id: idSchema.optional(),
   requester_id: idSchema.optional(),
   search: z.string().trim().max(255).optional(),
+  start_from: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  start_to: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  due_from: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  due_to: z.preprocess(normalizeDateInput, z.string().date().optional()),
 });
 
 export const activityCommentSchema = z.object({
