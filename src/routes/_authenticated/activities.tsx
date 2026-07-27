@@ -14,6 +14,7 @@ import {
   type Activity,
   type Project,
 } from "@/integrations/api/domain";
+import { listGoals, type Goal } from "@/integrations/api/goals";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,7 +36,18 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, KanbanSquare, ListIcon, GitBranch } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  KanbanSquare,
+  ListIcon,
+  GitBranch,
+  Layers3,
+  Target,
+  RotateCcw,
+} from "lucide-react";
 import {
   ACTIVITY_STATUSES,
   PRIORITIES,
@@ -93,11 +105,21 @@ function parseList(value: string) {
 
 function ActivitiesPage() {
   const qc = useQueryClient();
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [view, setView] = useState<"kanban" | "list" | "organize">("kanban");
   const [open, setOpen] = useState(false);
+  const [datePreset, setDatePreset] = useState<"all" | "week" | "fortnight" | "month" | "custom">(
+    "all",
+  );
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [editing, setEditing] = useState<Activity | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
+  const [filterProject, setFilterProject] = useState<string>("all");
+  const [filterRequester, setFilterRequester] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterActivityType, setFilterActivityType] = useState<string>("all");
+  const [filterGithub, setFilterGithub] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   const { data: activities = [] } = useQuery({
@@ -124,17 +146,81 @@ function ActivitiesPage() {
     queryKey: ["catalog", "types"],
     queryFn: () => listCatalog("types"),
   });
+  const { data: goals = [] } = useQuery({
+    queryKey: ["goals"],
+    queryFn: listGoals,
+  });
+
+  const periodRange = useMemo(() => {
+    if (datePreset === "custom") return { from: customFrom, to: customTo };
+    if (datePreset === "all") return { from: "", to: "" };
+    const end = new Date();
+    const start = new Date(end);
+    if (datePreset === "week") start.setDate(start.getDate() - 6);
+    if (datePreset === "fortnight") start.setDate(start.getDate() - 14);
+    if (datePreset === "month") start.setDate(start.getDate() - 29);
+    const iso = (date: Date) => date.toISOString().slice(0, 10);
+    return { from: iso(start), to: iso(end) };
+  }, [datePreset, customFrom, customTo]);
 
   const filtered = useMemo(
     () =>
       activities.filter((a) => {
         if (filterStatus !== "all" && a.status !== filterStatus) return false;
         if (filterPriority !== "all" && a.priority !== filterPriority) return false;
-        if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+        if (filterProject !== "all" && a.project_id !== filterProject) return false;
+        if (filterRequester !== "all" && a.requester_id !== filterRequester) return false;
+        if (filterCategory !== "all" && a.category !== filterCategory) return false;
+        if (filterActivityType !== "all" && a.activity_type !== filterActivityType) return false;
+        if (filterGithub === "yes" && !a.has_github) return false;
+        if (filterGithub === "no" && a.has_github) return false;
+        if (
+          search &&
+          ![a.name, a.description, a.external_id, a.demand_code, ...(a.tags ?? [])]
+            .filter(Boolean)
+            .some((value) => value!.toLowerCase().includes(search.toLowerCase()))
+        )
+          return false;
+        if (periodRange.from || periodRange.to) {
+          const activityStart = new Date(a.start_at ?? a.due_at ?? 0).getTime();
+          const activityEnd = new Date(a.due_at ?? a.start_at ?? 0).getTime();
+          const from = periodRange.from
+            ? new Date(periodRange.from + "T00:00:00").getTime()
+            : Number.NEGATIVE_INFINITY;
+          const to = periodRange.to
+            ? new Date(periodRange.to + "T23:59:59").getTime()
+            : Number.POSITIVE_INFINITY;
+          if (activityStart > to || activityEnd < from) return false;
+        }
         return true;
       }),
-    [activities, filterStatus, filterPriority, search],
+    [
+      activities,
+      filterStatus,
+      filterPriority,
+      filterProject,
+      filterRequester,
+      filterCategory,
+      filterActivityType,
+      filterGithub,
+      search,
+      periodRange,
+    ],
   );
+
+  const clearFilters = () => {
+    setFilterStatus("all");
+    setFilterPriority("all");
+    setFilterProject("all");
+    setFilterRequester("all");
+    setFilterCategory("all");
+    setFilterActivityType("all");
+    setFilterGithub("all");
+    setSearch("");
+    setDatePreset("all");
+    setCustomFrom("");
+    setCustomTo("");
+  };
 
   const upsert = useMutation({
     mutationFn: async (form: ActivityFormValues) => {
@@ -242,7 +328,9 @@ function ActivitiesPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Tabs
           value={view}
-          onValueChange={(v) => setView(v === "kanban" || v === "list" ? v : "kanban")}
+          onValueChange={(v) =>
+            setView(v === "kanban" || v === "list" || v === "organize" ? v : "kanban")
+          }
         >
           <TabsList>
             <TabsTrigger value="kanban">
@@ -252,6 +340,10 @@ function ActivitiesPage() {
             <TabsTrigger value="list">
               <ListIcon className="mr-1.5 h-3.5 w-3.5" />
               Lista
+            </TabsTrigger>
+            <TabsTrigger value="organize">
+              <Layers3 className="mr-1.5 h-3.5 w-3.5" />
+              Organizar
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -287,9 +379,111 @@ function ActivitiesPage() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={filterProject} onValueChange={setFilterProject}>
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Projeto" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os projetos</SelectItem>
+            {projects.map((project) => (
+              <SelectItem key={project.id} value={project.id}>
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterRequester} onValueChange={setFilterRequester}>
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Solicitante" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os solicitantes</SelectItem>
+            {requesters.map((requester) => (
+              <SelectItem key={requester.id} value={requester.id}>
+                {requester.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Categoria" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas categorias</SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category.id} value={category.name}>
+                {category.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterActivityType} onValueChange={setFilterActivityType}>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Tipo" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os tipos</SelectItem>
+            {activityTypes.map((type) => (
+              <SelectItem key={type.id} value={type.name}>
+                {type.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterGithub} onValueChange={setFilterGithub}>
+          <SelectTrigger className="h-9 w-36">
+            <SelectValue placeholder="GitHub" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Com ou sem GitHub</SelectItem>
+            <SelectItem value="yes">Com GitHub</SelectItem>
+            <SelectItem value="no">Sem GitHub</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          value={datePreset}
+          onValueChange={(value) => setDatePreset(value as typeof datePreset)}
+        >
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os períodos</SelectItem>
+            <SelectItem value="week">Últimos 7 dias</SelectItem>
+            <SelectItem value="fortnight">Últimos 15 dias</SelectItem>
+            <SelectItem value="month">Últimos 30 dias</SelectItem>
+            <SelectItem value="custom">Personalizado / sprint</SelectItem>
+          </SelectContent>
+        </Select>
+        {datePreset === "custom" && (
+          <>
+            <Input
+              type="date"
+              className="h-9 w-36"
+              value={customFrom}
+              onChange={(event) => setCustomFrom(event.target.value)}
+            />
+            <Input
+              type="date"
+              className="h-9 w-36"
+              value={customTo}
+              onChange={(event) => setCustomTo(event.target.value)}
+            />
+          </>
+        )}
+        <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+          <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+          Limpar filtros
+        </Button>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        Exibindo {filtered.length} de {activities.length} atividades
       </div>
 
-      {view === "kanban" ? (
+      {view === "organize" ? (
+        <OrganizedActivities activities={filtered} projects={projects} goals={goals} />
+      ) : view === "kanban" ? (
         <div className="grid gap-3 grid-cols-[repeat(6,minmax(260px,1fr))] overflow-x-auto pb-2">
           {KANBAN_COLUMNS.map((col) => {
             const items = filtered.filter((a) => a.status === col);
@@ -434,6 +628,143 @@ function ActivitiesPage() {
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+function OrganizedActivities({
+  activities,
+  projects,
+  goals,
+}: {
+  activities: Activity[];
+  projects: Project[];
+  goals: Goal[];
+}) {
+  const projectGroups = projects
+    .map((project) => ({
+      project,
+      activities: activities.filter((activity) => activity.project_id === project.id),
+    }))
+    .filter((group) => group.activities.length > 0);
+  const linkedGoalIds = new Set(
+    goals.filter((goal) => goal.activity_id).map((goal) => goal.activity_id),
+  );
+  const goalGroups = goals
+    .map((goal) => ({
+      goal,
+      activity: activities.find((activity) => activity.id === goal.activity_id),
+    }))
+    .filter((group) => group.activity);
+  const unlinked = activities.filter(
+    (activity) => !activity.project_id && !linkedGoalIds.has(activity.id),
+  );
+
+  return (
+    <div className="space-y-4">
+      <ContextGroup title="Por projetos" icon={<Layers3 className="h-4 w-4" />}>
+        {projectGroups.map(({ project, activities: items }) => (
+          <ContextSection
+            key={project.id}
+            title={project.name}
+            count={items.length}
+            activities={items}
+          />
+        ))}
+        {projectGroups.length === 0 && (
+          <EmptyContext text="Nenhuma atividade vinculada a projeto." />
+        )}
+      </ContextGroup>
+      <ContextGroup title="Por metas" icon={<Target className="h-4 w-4" />}>
+        {goalGroups.map(({ goal, activity }) => (
+          <ContextSection
+            key={goal.id}
+            title={goal.name}
+            count={1}
+            activities={activity ? [activity] : []}
+            subtitle="Meta vinculada"
+          />
+        ))}
+        {goalGroups.length === 0 && <EmptyContext text="Nenhuma atividade vinculada a meta." />}
+      </ContextGroup>
+      <ContextGroup title="Sem vínculo" icon={<ListIcon className="h-4 w-4" />}>
+        <ContextSection
+          title="Atividades independentes"
+          count={unlinked.length}
+          activities={unlinked}
+        />
+      </ContextGroup>
+    </div>
+  );
+}
+
+function ContextGroup({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-3">
+        <div className="text-primary">{icon}</div>
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">{children}</CardContent>
+    </Card>
+  );
+}
+
+function ContextSection({
+  title,
+  count,
+  activities,
+  subtitle,
+}: {
+  title: string;
+  count: number;
+  activities: Activity[];
+  subtitle?: string;
+}) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-muted/10 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div>
+          <div className="font-medium">{title}</div>
+          {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
+        </div>
+        <Badge variant="outline" className="text-[10px]">
+          {count}
+        </Badge>
+      </div>
+      <div className="grid gap-2 md:grid-cols-2">
+        {activities.map((activity) => (
+          <div key={activity.id} className="rounded-md border border-border bg-card p-2.5">
+            <div className="text-sm font-medium">{activity.name}</div>
+            <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+              <span>{labelOf(ACTIVITY_STATUSES, activity.status)}</span>
+              {activity.category && <span>{activity.category}</span>}
+              {activity.due_at && (
+                <span>Prazo: {new Date(activity.due_at).toLocaleDateString()}</span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {activities.length === 0 && (
+        <div className="text-xs text-muted-foreground">Nenhuma atividade neste contexto.</div>
+      )}
+    </div>
+  );
+}
+
+function EmptyContext({ text }: { text: string }) {
+  return (
+    <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+      {text}
     </div>
   );
 }
