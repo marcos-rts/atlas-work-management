@@ -58,6 +58,15 @@ export async function findUserById(pool: DbSession, userId: string) {
   return rows[0] ?? null;
 }
 
+export async function listUsers(pool: DbSession, currentUserId: string, search = "") {
+  const term = "%" + search.trim() + "%";
+  const [rows] = await pool.execute<UserProfileRow[]>(
+    "SELECT id, email, full_name, avatar_url, area, phone FROM users WHERE id <> ? AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name ASC, email ASC LIMIT 100",
+    [currentUserId, term, term],
+  );
+  return rows;
+}
+
 export async function findRolesByUserId(pool: DbSession, userId: string) {
   const [rows] = await pool.execute<RoleRow[]>(
     "SELECT role FROM user_roles WHERE user_id = ? ORDER BY role ASC",
@@ -153,7 +162,11 @@ export async function markPasswordResetUsed(pool: DbSession, resetId: string) {
   );
 }
 
-export async function updateUserPasswordById(pool: DbSession, userId: string, passwordHash: string) {
+export async function updateUserPasswordById(
+  pool: DbSession,
+  userId: string,
+  passwordHash: string,
+) {
   await pool.execute<ResultSetHeader>("UPDATE users SET password_hash = ? WHERE id = ?", [
     passwordHash,
     userId,
