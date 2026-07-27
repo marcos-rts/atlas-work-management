@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Pool, ResultSetHeader } from "mysql2/promise";
 import type { ActivityRow, DashboardSummary, ProjectRow, RequesterRow } from "./types.js";
+import type {
+  ActivityInput,
+  ProjectInput,
+  RequesterInput,
+  ListActivitiesQuery,
+  ListProjectsQuery,
+  ListRequestersQuery,
+} from "./schemas.js";
 
 async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
   const db = pool as unknown as {
@@ -26,7 +34,9 @@ async function queryCount(pool: Pool, sql: string, values: unknown[] = []) {
 
 function normalizeStringArray(value: unknown): string[] {
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
+    return value.filter(
+      (item): item is string => typeof item === "string" && item.trim().length > 0,
+    );
   }
 
   if (typeof value === "string" && value.trim()) {
@@ -79,7 +89,11 @@ async function findProjectGithubById(pool: Pool, projectId: string) {
     has_github: number | boolean;
     github_repo_url: string | null;
     github_collaborators: string[] | string | null;
-  }>(pool, "SELECT has_github, github_repo_url, github_collaborators FROM projects WHERE id = ? LIMIT 1", [projectId]);
+  }>(
+    pool,
+    "SELECT has_github, github_repo_url, github_collaborators FROM projects WHERE id = ? LIMIT 1",
+    [projectId],
+  );
 
   const project = rows[0];
   if (!project) return null;
@@ -93,10 +107,14 @@ async function findProjectGithubById(pool: Pool, projectId: string) {
 
 export async function listProjects(
   pool: Pool,
-  params: { limit: number; offset: number; status?: ProjectRow["status"] },
+  params: ListProjectsQuery,
+  userId: string,
+  userEmail: string,
 ) {
-  const where: string[] = [];
-  const values: unknown[] = [];
+  const where: string[] = [
+    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+  ];
+  const values: unknown[] = [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -104,15 +122,19 @@ export async function listProjects(
   }
 
   const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const data = (await queryRows<ProjectRow>(
-    pool,
-    `SELECT * FROM projects ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
-    [...values, params.limit, params.offset],
-  )).map((row) => ({
+  const data = (
+    await queryRows<ProjectRow>(
+      pool,
+      `SELECT * FROM projects ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+      [...values, params.limit, params.offset],
+    )
+  ).map((row) => ({
     ...row,
     has_github: Boolean(row.has_github),
     github_repo_url: row.github_repo_url,
     github_collaborators: normalizeStringArray(row.github_collaborators),
+    tags: normalizeStringArray(row.tags),
+    shared_with: normalizeStringArray(row.shared_with),
   }));
   const total = await queryCount(
     pool,
@@ -123,18 +145,14 @@ export async function listProjects(
   return { data, total };
 }
 
-export async function createProject(
-  pool: Pool,
-  input: Record<string, unknown>,
-  createdBy: string | null,
-) {
+export async function createProject(pool: Pool, input: ProjectInput, createdBy: string | null) {
   const id = randomUUID();
   await execute(
     pool,
     `INSERT INTO projects (
       id, name, description, project_type, parent_id, owner_id, status,
-      start_date, end_date_planned, end_date_actual, has_github, github_repo_url, github_collaborators, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      start_date, end_date_planned, end_date_actual, has_github, github_repo_url, github_collaborators, tags, shared_with, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.name ?? null,
@@ -146,9 +164,15 @@ export async function createProject(
       toDateOnlyValue(input.start_date),
       toDateOnlyValue(input.end_date_planned),
       toDateOnlyValue(input.end_date_actual),
-      Boolean(input.has_github || normalizeGithubText(input.github_repo_url) || normalizeGithubArray(input.github_collaborators).length),
+      Boolean(
+        input.has_github ||
+        normalizeGithubText(input.github_repo_url) ||
+        normalizeGithubArray(input.github_collaborators).length,
+      ),
       normalizeGithubText(input.github_repo_url),
       serializeStringArray(input.github_collaborators),
+      serializeStringArray(input.tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       createdBy,
     ],
@@ -156,13 +180,13 @@ export async function createProject(
   return id;
 }
 
-export async function updateProject(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateProject(pool: Pool, id: string, input: ProjectInput, userId: string) {
   const [result] = await execute(
     pool,
     `UPDATE projects SET
       name = ?, description = ?, project_type = ?, parent_id = ?, owner_id = ?, status = ?,
-      start_date = ?, end_date_planned = ?, end_date_actual = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, notes = ?
-    WHERE id = ?`,
+      start_date = ?, end_date_planned = ?, end_date_actual = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, tags = ?, shared_with = ?, notes = ?
+    WHERE id = ? AND created_by = ?`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -173,25 +197,32 @@ export async function updateProject(pool: Pool, id: string, input: Record<string
       toDateOnlyValue(input.start_date),
       toDateOnlyValue(input.end_date_planned),
       toDateOnlyValue(input.end_date_actual),
-      Boolean(input.has_github || normalizeGithubText(input.github_repo_url) || normalizeGithubArray(input.github_collaborators).length),
+      Boolean(
+        input.has_github ||
+        normalizeGithubText(input.github_repo_url) ||
+        normalizeGithubArray(input.github_collaborators).length,
+      ),
       normalizeGithubText(input.github_repo_url),
       serializeStringArray(input.github_collaborators),
+      serializeStringArray(input.tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       id,
+      userId,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteProject(pool: Pool, id: string) {
-  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ?", [id]);
+export async function deleteProject(pool: Pool, id: string, userId: string) {
+  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ? AND created_by = ?", [
+    id,
+    userId,
+  ]);
   return result.affectedRows;
 }
 
-export async function listRequesters(
-  pool: Pool,
-  params: { limit: number; offset: number; search?: string },
-) {
+export async function listRequesters(pool: Pool, params: ListRequestersQuery) {
   const where: string[] = [];
   const values: unknown[] = [];
 
@@ -215,11 +246,7 @@ export async function listRequesters(
   return { data, total };
 }
 
-export async function createRequester(
-  pool: Pool,
-  input: Record<string, unknown>,
-  createdBy: string | null,
-) {
+export async function createRequester(pool: Pool, input: RequesterInput, createdBy: string | null) {
   const id = randomUUID();
   await execute(
     pool,
@@ -238,7 +265,7 @@ export async function createRequester(
   return id;
 }
 
-export async function updateRequester(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateRequester(pool: Pool, id: string, input: RequesterInput) {
   const [result] = await execute(
     pool,
     `UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ?`,
@@ -261,18 +288,14 @@ export async function deleteRequester(pool: Pool, id: string) {
 
 export async function listActivities(
   pool: Pool,
-  params: {
-    limit: number;
-    offset: number;
-    status?: ActivityRow["status"];
-    priority?: ActivityRow["priority"];
-    project_id?: string;
-    requester_id?: string;
-    search?: string;
-  },
+  params: ListActivitiesQuery,
+  userId: string,
+  userEmail: string,
 ) {
-  const where: string[] = [];
-  const values: unknown[] = [];
+  const where: string[] = [
+    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+  ];
+  const values: unknown[] = [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -292,7 +315,23 @@ export async function listActivities(
   }
   if (params.search) {
     where.push("name LIKE ?");
-    values.push(`%${params.search}%`);
+    values.push("%" + params.search + "%");
+  }
+  if (params.start_from) {
+    where.push("start_at >= ?");
+    values.push(params.start_from + " 00:00:00");
+  }
+  if (params.start_to) {
+    where.push("start_at < DATE_ADD(?, INTERVAL 1 DAY)");
+    values.push(params.start_to);
+  }
+  if (params.due_from) {
+    where.push("due_at >= ?");
+    values.push(params.due_from + " 00:00:00");
+  }
+  if (params.due_to) {
+    where.push("due_at < DATE_ADD(?, INTERVAL 1 DAY)");
+    values.push(params.due_to);
   }
 
   const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
@@ -306,6 +345,7 @@ export async function listActivities(
     has_github: Boolean(row.has_github),
     github_collaborators: normalizeStringArray(row.github_collaborators),
     tags: normalizeStringArray(row.tags),
+    shared_with: normalizeStringArray(row.shared_with),
   }));
   const total = await queryCount(
     pool,
@@ -316,23 +356,25 @@ export async function listActivities(
   return { data, total };
 }
 
-export async function createActivity(
-  pool: Pool,
-  input: Record<string, unknown>,
-  createdBy: string | null,
-) {
+export async function createActivity(pool: Pool, input: ActivityInput, createdBy: string | null) {
   const id = randomUUID();
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
     : [];
-  const projectGithub = input.project_id ? await findProjectGithubById(pool, String(input.project_id)) : null;
-  const githubRepoUrl = normalizeGithubText(input.github_repo_url) ?? projectGithub?.github_repo_url ?? null;
+  const projectGithub = input.project_id
+    ? await findProjectGithubById(pool, String(input.project_id))
+    : null;
+  const githubRepoUrl =
+    normalizeGithubText(input.github_repo_url) ?? projectGithub?.github_repo_url ?? null;
   const githubCollaborators = normalizeGithubArray(input.github_collaborators);
   const finalGithubCollaborators = githubCollaborators.length
     ? githubCollaborators
-    : projectGithub?.github_collaborators ?? [];
+    : (projectGithub?.github_collaborators ?? []);
   const hasGithub = Boolean(
-    input.has_github || githubRepoUrl || finalGithubCollaborators.length || projectGithub?.has_github,
+    input.has_github ||
+    githubRepoUrl ||
+    finalGithubCollaborators.length ||
+    projectGithub?.has_github,
   );
 
   await execute(
@@ -341,8 +383,8 @@ export async function createActivity(
       id, name, description, category, activity_type, status, external_id, demand_code,
       start_at, due_at, completed_at, estimated_hours, spent_hours, priority, urgency, impact,
       project_id, requester_id, assignee_id, has_github, github_repo_url, github_collaborators, github_issue_number,
-      github_issue_url, github_pr_number, github_pr_url, tags, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      github_issue_url, github_pr_number, github_pr_url, tags, shared_with, notes, created_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.name ?? null,
@@ -371,6 +413,7 @@ export async function createActivity(
       input.github_pr_number ?? null,
       input.github_pr_url ?? null,
       serializeStringArray(tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       createdBy,
     ],
@@ -378,18 +421,24 @@ export async function createActivity(
   return id;
 }
 
-export async function updateActivity(pool: Pool, id: string, input: Record<string, unknown>) {
+export async function updateActivity(pool: Pool, id: string, input: ActivityInput, userId: string) {
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
     : [];
-  const projectGithub = input.project_id ? await findProjectGithubById(pool, String(input.project_id)) : null;
-  const githubRepoUrl = normalizeGithubText(input.github_repo_url) ?? projectGithub?.github_repo_url ?? null;
+  const projectGithub = input.project_id
+    ? await findProjectGithubById(pool, String(input.project_id))
+    : null;
+  const githubRepoUrl =
+    normalizeGithubText(input.github_repo_url) ?? projectGithub?.github_repo_url ?? null;
   const githubCollaborators = normalizeGithubArray(input.github_collaborators);
   const finalGithubCollaborators = githubCollaborators.length
     ? githubCollaborators
-    : projectGithub?.github_collaborators ?? [];
+    : (projectGithub?.github_collaborators ?? []);
   const hasGithub = Boolean(
-    input.has_github || githubRepoUrl || finalGithubCollaborators.length || projectGithub?.has_github,
+    input.has_github ||
+    githubRepoUrl ||
+    finalGithubCollaborators.length ||
+    projectGithub?.has_github,
   );
 
   const [result] = await execute(
@@ -398,8 +447,8 @@ export async function updateActivity(pool: Pool, id: string, input: Record<strin
       name = ?, description = ?, category = ?, activity_type = ?, status = ?, external_id = ?, demand_code = ?,
       start_at = ?, due_at = ?, completed_at = ?, estimated_hours = ?, spent_hours = ?, priority = ?, urgency = ?, impact = ?,
       project_id = ?, requester_id = ?, assignee_id = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, github_issue_number = ?,
-      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, notes = ?
-    WHERE id = ?`,
+      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, shared_with = ?, notes = ?
+    WHERE id = ? AND created_by = ?`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -427,19 +476,28 @@ export async function updateActivity(pool: Pool, id: string, input: Record<strin
       input.github_pr_number ?? null,
       input.github_pr_url ?? null,
       serializeStringArray(tags),
+      serializeStringArray(input.shared_with),
       input.notes ?? null,
       id,
+      userId,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteActivity(pool: Pool, id: string) {
-  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ?", [id]);
+export async function deleteActivity(pool: Pool, id: string, userId: string) {
+  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ? AND created_by = ?", [
+    id,
+    userId,
+  ]);
   return result.affectedRows;
 }
 
-export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary> {
+export async function getDashboardSummary(
+  pool: Pool,
+  userId: string,
+  userEmail: string,
+): Promise<DashboardSummary> {
   const activityRows = await queryRows<{
     total?: number;
     abertas?: number;
@@ -454,7 +512,9 @@ export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary>
       SUM(CASE WHEN status IN ('em_desenvolvimento', 'em_homologacao') THEN 1 ELSE 0 END) AS em_andamento,
       SUM(CASE WHEN status = 'concluida' THEN 1 ELSE 0 END) AS concluidas,
       SUM(CASE WHEN due_at IS NOT NULL AND due_at < NOW() AND status <> 'concluida' THEN 1 ELSE 0 END) AS atrasadas
-    FROM activities`,
+    FROM activities
+    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
+    [userId, userId, userEmail],
   );
 
   const projectRows = await queryRows<{
@@ -467,7 +527,9 @@ export async function getDashboardSummary(pool: Pool): Promise<DashboardSummary>
       COUNT(*) AS total,
       SUM(CASE WHEN status IN ('planejado', 'em_andamento', 'pausado') THEN 1 ELSE 0 END) AS ativos,
       SUM(CASE WHEN status = 'concluido' THEN 1 ELSE 0 END) AS concluidos
-    FROM projects`,
+    FROM projects
+    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
+    [userId, userId, userEmail],
   );
 
   return {

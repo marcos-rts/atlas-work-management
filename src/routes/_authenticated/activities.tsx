@@ -8,9 +8,15 @@ import {
   createActivity,
   updateActivity,
   deleteActivity,
+  listActivityComments,
+  listActivityHistory,
+  addActivityComment,
   type Activity,
   type Project,
+  type DirectoryUser,
+  listUsers,
 } from "@/integrations/api/domain";
+import { listGoals, type Goal } from "@/integrations/api/goals";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,7 +38,18 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, KanbanSquare, ListIcon, GitBranch } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  KanbanSquare,
+  ListIcon,
+  GitBranch,
+  Layers3,
+  Target,
+  RotateCcw,
+} from "lucide-react";
 import {
   ACTIVITY_STATUSES,
   PRIORITIES,
@@ -44,6 +61,7 @@ import {
 } from "@/lib/constants";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
+import { listCatalog, type CatalogItem } from "@/integrations/api/catalogs";
 
 export const Route = createFileRoute("/_authenticated/activities")({
   head: () => ({ meta: [{ title: "Atividades - Atlas" }] }),
@@ -77,23 +95,35 @@ type ActivityFormValues = {
   github_pr_number: string;
   github_pr_url: string;
   tags: string;
+  shared_with: string[];
   notes: string;
 };
 
 function parseList(value: string) {
   return value
-    .split(',')
+    .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
 }
 
 function ActivitiesPage() {
   const qc = useQueryClient();
-  const [view, setView] = useState<"kanban" | "list">("kanban");
+  const [view, setView] = useState<"kanban" | "list" | "organize">("kanban");
   const [open, setOpen] = useState(false);
+  const [datePreset, setDatePreset] = useState<"all" | "week" | "fortnight" | "month" | "custom">(
+    "all",
+  );
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
   const [editing, setEditing] = useState<Activity | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterPriority, setFilterPriority] = useState<string>("all");
+  const [filterProject, setFilterProject] = useState<string>("all");
+  const [filterRequester, setFilterRequester] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterActivityType, setFilterActivityType] = useState<string>("all");
+  const [filterGithub, setFilterGithub] = useState<string>("all");
+  const [filterTag, setFilterTag] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   const { data: activities = [] } = useQuery({
@@ -111,16 +141,98 @@ function ActivitiesPage() {
     queryFn: listRequesters,
   });
 
+  const { data: categories = [] } = useQuery({
+    queryKey: ["catalog", "categories"],
+    queryFn: () => listCatalog("categories"),
+  });
+
+  const { data: activityTypes = [] } = useQuery({
+    queryKey: ["catalog", "types"],
+    queryFn: () => listCatalog("types"),
+  });
+  const { data: goals = [] } = useQuery({
+    queryKey: ["goals"],
+    queryFn: listGoals,
+  });
+
+  const { data: users = [] } = useQuery({
+    queryKey: ["directory-users"],
+    queryFn: () => listUsers(),
+  });
+
+  const periodRange = useMemo(() => {
+    if (datePreset === "custom") return { from: customFrom, to: customTo };
+    if (datePreset === "all") return { from: "", to: "" };
+    const end = new Date();
+    const start = new Date(end);
+    if (datePreset === "week") start.setDate(start.getDate() - 6);
+    if (datePreset === "fortnight") start.setDate(start.getDate() - 14);
+    if (datePreset === "month") start.setDate(start.getDate() - 29);
+    const iso = (date: Date) => date.toISOString().slice(0, 10);
+    return { from: iso(start), to: iso(end) };
+  }, [datePreset, customFrom, customTo]);
+
   const filtered = useMemo(
     () =>
       activities.filter((a) => {
         if (filterStatus !== "all" && a.status !== filterStatus) return false;
         if (filterPriority !== "all" && a.priority !== filterPriority) return false;
-        if (search && !a.name.toLowerCase().includes(search.toLowerCase())) return false;
+        if (filterProject !== "all" && a.project_id !== filterProject) return false;
+        if (filterRequester !== "all" && a.requester_id !== filterRequester) return false;
+        if (filterCategory !== "all" && a.category !== filterCategory) return false;
+        if (filterActivityType !== "all" && a.activity_type !== filterActivityType) return false;
+        if (filterGithub === "yes" && !a.has_github) return false;
+        if (filterGithub === "no" && a.has_github) return false;
+        if (filterTag !== "all" && !a.tags?.includes(filterTag)) return false;
+        if (
+          search &&
+          ![a.name, a.description, a.external_id, a.demand_code, ...(a.tags ?? [])]
+            .filter(Boolean)
+            .some((value) => value!.toLowerCase().includes(search.toLowerCase()))
+        )
+          return false;
+        if (periodRange.from || periodRange.to) {
+          const activityStart = new Date(a.start_at ?? a.due_at ?? 0).getTime();
+          const activityEnd = new Date(a.due_at ?? a.start_at ?? 0).getTime();
+          const from = periodRange.from
+            ? new Date(periodRange.from + "T00:00:00").getTime()
+            : Number.NEGATIVE_INFINITY;
+          const to = periodRange.to
+            ? new Date(periodRange.to + "T23:59:59").getTime()
+            : Number.POSITIVE_INFINITY;
+          if (activityStart > to || activityEnd < from) return false;
+        }
         return true;
       }),
-    [activities, filterStatus, filterPriority, search],
+    [
+      activities,
+      filterStatus,
+      filterPriority,
+      filterProject,
+      filterRequester,
+      filterCategory,
+      filterActivityType,
+      filterGithub,
+      filterTag,
+      search,
+      periodRange,
+    ],
   );
+
+  const clearFilters = () => {
+    setFilterStatus("all");
+    setFilterPriority("all");
+    setFilterProject("all");
+    setFilterRequester("all");
+    setFilterCategory("all");
+    setFilterActivityType("all");
+    setFilterGithub("all");
+    setFilterTag("all");
+    setSearch("");
+    setDatePreset("all");
+    setCustomFrom("");
+    setCustomTo("");
+  };
 
   const upsert = useMutation({
     mutationFn: async (form: ActivityFormValues) => {
@@ -216,6 +328,8 @@ function ActivitiesPage() {
               initial={editing ?? undefined}
               projects={projects}
               requesters={requesters}
+              categories={categories}
+              activityTypes={activityTypes}
               onSubmit={(v) => upsert.mutate(v)}
               loading={upsert.isPending}
             />
@@ -226,7 +340,9 @@ function ActivitiesPage() {
       <div className="flex flex-wrap items-center gap-2">
         <Tabs
           value={view}
-          onValueChange={(v) => setView(v === "kanban" || v === "list" ? v : "kanban")}
+          onValueChange={(v) =>
+            setView(v === "kanban" || v === "list" || v === "organize" ? v : "kanban")
+          }
         >
           <TabsList>
             <TabsTrigger value="kanban">
@@ -236,6 +352,10 @@ function ActivitiesPage() {
             <TabsTrigger value="list">
               <ListIcon className="mr-1.5 h-3.5 w-3.5" />
               Lista
+            </TabsTrigger>
+            <TabsTrigger value="organize">
+              <Layers3 className="mr-1.5 h-3.5 w-3.5" />
+              Organizar
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -271,9 +391,111 @@ function ActivitiesPage() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={filterProject} onValueChange={setFilterProject}>
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Projeto" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os projetos</SelectItem>
+            {projects.map((project) => (
+              <SelectItem key={project.id} value={project.id}>
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterRequester} onValueChange={setFilterRequester}>
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Solicitante" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os solicitantes</SelectItem>
+            {requesters.map((requester) => (
+              <SelectItem key={requester.id} value={requester.id}>
+                {requester.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Categoria" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas categorias</SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category.id} value={category.name}>
+                {category.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterActivityType} onValueChange={setFilterActivityType}>
+          <SelectTrigger className="h-9 w-40">
+            <SelectValue placeholder="Tipo" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os tipos</SelectItem>
+            {activityTypes.map((type) => (
+              <SelectItem key={type.id} value={type.name}>
+                {type.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={filterGithub} onValueChange={setFilterGithub}>
+          <SelectTrigger className="h-9 w-36">
+            <SelectValue placeholder="GitHub" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Com ou sem GitHub</SelectItem>
+            <SelectItem value="yes">Com GitHub</SelectItem>
+            <SelectItem value="no">Sem GitHub</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          value={datePreset}
+          onValueChange={(value) => setDatePreset(value as typeof datePreset)}
+        >
+          <SelectTrigger className="h-9 w-44">
+            <SelectValue placeholder="Período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os períodos</SelectItem>
+            <SelectItem value="week">Últimos 7 dias</SelectItem>
+            <SelectItem value="fortnight">Últimos 15 dias</SelectItem>
+            <SelectItem value="month">Últimos 30 dias</SelectItem>
+            <SelectItem value="custom">Personalizado / sprint</SelectItem>
+          </SelectContent>
+        </Select>
+        {datePreset === "custom" && (
+          <>
+            <Input
+              type="date"
+              className="h-9 w-36"
+              value={customFrom}
+              onChange={(event) => setCustomFrom(event.target.value)}
+            />
+            <Input
+              type="date"
+              className="h-9 w-36"
+              value={customTo}
+              onChange={(event) => setCustomTo(event.target.value)}
+            />
+          </>
+        )}
+        <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+          <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+          Limpar filtros
+        </Button>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        Exibindo {filtered.length} de {activities.length} atividades
       </div>
 
-      {view === "kanban" ? (
+      {view === "organize" ? (
+        <OrganizedActivities activities={filtered} projects={projects} goals={goals} />
+      ) : view === "kanban" ? (
         <div className="grid gap-3 grid-cols-[repeat(6,minmax(260px,1fr))] overflow-x-auto pb-2">
           {KANBAN_COLUMNS.map((col) => {
             const items = filtered.filter((a) => a.status === col);
@@ -310,9 +532,11 @@ function ActivitiesPage() {
                       )}
                       {(a.github_repo_url || a.github_collaborators?.length) && (
                         <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
-                          {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                          {a.github_repo_url && (
+                            <div className="truncate">GitHub: {a.github_repo_url}</div>
+                          )}
                           {a.github_collaborators?.length ? (
-                            <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                            <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
                           ) : null}
                         </div>
                       )}
@@ -357,9 +581,11 @@ function ActivitiesPage() {
                     )}
                     {(a.github_repo_url || a.github_collaborators?.length) && (
                       <div className="mt-1 text-[10px] text-muted-foreground">
-                        {a.github_repo_url && <div className="truncate">GitHub: {a.github_repo_url}</div>}
+                        {a.github_repo_url && (
+                          <div className="truncate">GitHub: {a.github_repo_url}</div>
+                        )}
                         {a.github_collaborators?.length ? (
-                          <div>Colaboradores: {a.github_collaborators.join(', ')}</div>
+                          <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
                         ) : null}
                       </div>
                     )}
@@ -418,6 +644,143 @@ function ActivitiesPage() {
   );
 }
 
+function OrganizedActivities({
+  activities,
+  projects,
+  goals,
+}: {
+  activities: Activity[];
+  projects: Project[];
+  goals: Goal[];
+}) {
+  const projectGroups = projects
+    .map((project) => ({
+      project,
+      activities: activities.filter((activity) => activity.project_id === project.id),
+    }))
+    .filter((group) => group.activities.length > 0);
+  const linkedGoalIds = new Set(
+    goals.filter((goal) => goal.activity_id).map((goal) => goal.activity_id),
+  );
+  const goalGroups = goals
+    .map((goal) => ({
+      goal,
+      activity: activities.find((activity) => activity.id === goal.activity_id),
+    }))
+    .filter((group) => group.activity);
+  const unlinked = activities.filter(
+    (activity) => !activity.project_id && !linkedGoalIds.has(activity.id),
+  );
+
+  return (
+    <div className="space-y-4">
+      <ContextGroup title="Por projetos" icon={<Layers3 className="h-4 w-4" />}>
+        {projectGroups.map(({ project, activities: items }) => (
+          <ContextSection
+            key={project.id}
+            title={project.name}
+            count={items.length}
+            activities={items}
+          />
+        ))}
+        {projectGroups.length === 0 && (
+          <EmptyContext text="Nenhuma atividade vinculada a projeto." />
+        )}
+      </ContextGroup>
+      <ContextGroup title="Por metas" icon={<Target className="h-4 w-4" />}>
+        {goalGroups.map(({ goal, activity }) => (
+          <ContextSection
+            key={goal.id}
+            title={goal.name}
+            count={1}
+            activities={activity ? [activity] : []}
+            subtitle="Meta vinculada"
+          />
+        ))}
+        {goalGroups.length === 0 && <EmptyContext text="Nenhuma atividade vinculada a meta." />}
+      </ContextGroup>
+      <ContextGroup title="Sem vínculo" icon={<ListIcon className="h-4 w-4" />}>
+        <ContextSection
+          title="Atividades independentes"
+          count={unlinked.length}
+          activities={unlinked}
+        />
+      </ContextGroup>
+    </div>
+  );
+}
+
+function ContextGroup({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center gap-2 space-y-0 pb-3">
+        <div className="text-primary">{icon}</div>
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">{children}</CardContent>
+    </Card>
+  );
+}
+
+function ContextSection({
+  title,
+  count,
+  activities,
+  subtitle,
+}: {
+  title: string;
+  count: number;
+  activities: Activity[];
+  subtitle?: string;
+}) {
+  return (
+    <div className="rounded-lg border border-border/70 bg-muted/10 p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <div>
+          <div className="font-medium">{title}</div>
+          {subtitle && <div className="text-xs text-muted-foreground">{subtitle}</div>}
+        </div>
+        <Badge variant="outline" className="text-[10px]">
+          {count}
+        </Badge>
+      </div>
+      <div className="grid gap-2 md:grid-cols-2">
+        {activities.map((activity) => (
+          <div key={activity.id} className="rounded-md border border-border bg-card p-2.5">
+            <div className="text-sm font-medium">{activity.name}</div>
+            <div className="mt-1 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
+              <span>{labelOf(ACTIVITY_STATUSES, activity.status)}</span>
+              {activity.category && <span>{activity.category}</span>}
+              {activity.due_at && (
+                <span>Prazo: {new Date(activity.due_at).toLocaleDateString()}</span>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {activities.length === 0 && (
+        <div className="text-xs text-muted-foreground">Nenhuma atividade neste contexto.</div>
+      )}
+    </div>
+  );
+}
+
+function EmptyContext({ text }: { text: string }) {
+  return (
+    <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
+}
+
 function toDatetimeLocalValue(value?: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -431,15 +794,22 @@ function ActivityForm({
   initial,
   projects,
   requesters,
+  categories,
+  activityTypes,
+  users,
   onSubmit,
   loading,
 }: {
   initial?: Activity;
   projects: Project[];
   requesters: { id: string; name: string }[];
+  categories: CatalogItem[];
+  activityTypes: CatalogItem[];
+  users: DirectoryUser[];
   onSubmit: (v: ActivityFormValues) => void;
   loading: boolean;
 }) {
+  const qc = useQueryClient();
   const [form, setForm] = useState({
     name: initial?.name ?? "",
     description: initial?.description ?? "",
@@ -461,13 +831,46 @@ function ActivityForm({
     assignee_id: initial?.assignee_id ?? "",
     has_github: Boolean(initial?.has_github),
     github_repo_url: initial?.github_repo_url ?? "",
-    github_collaborators: initial?.github_collaborators?.join(', ') ?? "",
+    github_collaborators: initial?.github_collaborators?.join(", ") ?? "",
     github_issue_number: initial?.github_issue_number ?? "",
     github_issue_url: initial?.github_issue_url ?? "",
     github_pr_number: initial?.github_pr_number ?? "",
     github_pr_url: initial?.github_pr_url ?? "",
     tags: initial?.tags?.join(", ") ?? "",
+    shared_with: initial?.shared_with ?? [],
     notes: initial?.notes ?? "",
+  });
+
+  const [comment, setComment] = useState("");
+
+  const commentsQuery = useQuery({
+    queryKey: ["activity-comments", initial?.id],
+    queryFn: () => listActivityComments(initial!.id),
+    enabled: Boolean(initial?.id),
+  });
+
+  const historyQuery = useQuery({
+    queryKey: ["activity-history", initial?.id],
+    queryFn: () => listActivityHistory(initial!.id),
+    enabled: Boolean(initial?.id),
+  });
+
+  const addCommentMutation = useMutation({
+    mutationFn: async () => {
+      if (!initial?.id) return;
+      const content = comment.trim();
+      if (!content) return;
+      await addActivityComment(initial.id, content);
+    },
+    onSuccess: () => {
+      setComment("");
+      if (initial?.id) {
+        qc.invalidateQueries({ queryKey: ["activity-comments", initial.id] });
+        qc.invalidateQueries({ queryKey: ["activity-history", initial.id] });
+      }
+      toast.success("Comentário registrado");
+    },
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
   useEffect(() => {
@@ -482,7 +885,10 @@ function ActivityForm({
       let changed = false;
       const next = { ...current };
 
-      if (!next.has_github && (project.has_github || project.github_repo_url || project.github_collaborators?.length)) {
+      if (
+        !next.has_github &&
+        (project.has_github || project.github_repo_url || project.github_collaborators?.length)
+      ) {
         next.has_github = true;
         changed = true;
       }
@@ -491,7 +897,7 @@ function ActivityForm({
         changed = true;
       }
       if (!next.github_collaborators && project.github_collaborators?.length) {
-        next.github_collaborators = project.github_collaborators.join(', ');
+        next.github_collaborators = project.github_collaborators.join(", ");
         changed = true;
       }
 
@@ -508,9 +914,8 @@ function ActivityForm({
           project_id: form.project_id || null,
           requester_id: form.requester_id || null,
           assignee_id: form.assignee_id || null,
-          tags: form.tags
-            ? parseList(form.tags)
-            : [],
+          tags: form.tags ? parseList(form.tags) : [],
+          shared_with: form.shared_with,
           start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
           due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
           completed_at: form.completed_at ? new Date(form.completed_at).toISOString() : null,
@@ -543,17 +948,43 @@ function ActivityForm({
       <div className="grid grid-cols-3 gap-3">
         <div>
           <Label>Categoria</Label>
-          <Input
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          />
+          <Select
+            value={form.category || "none"}
+            onValueChange={(value) => setForm({ ...form, category: value === "none" ? "" : value })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">— Nenhuma —</SelectItem>
+              {categories.map((item) => (
+                <SelectItem key={item.id} value={item.name}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label>Tipo</Label>
-          <Input
-            value={form.activity_type}
-            onChange={(e) => setForm({ ...form, activity_type: e.target.value })}
-          />
+          <Select
+            value={form.activity_type || "none"}
+            onValueChange={(value) =>
+              setForm({ ...form, activity_type: value === "none" ? "" : value })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">— Nenhum —</SelectItem>
+              {activityTypes.map((item) => (
+                <SelectItem key={item.id} value={item.name}>
+                  {item.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div>
           <Label>Status</Label>
@@ -772,6 +1203,14 @@ function ActivityForm({
         />
       </div>
       <div>
+        <Label>Compartilhar com</Label>
+        <ActivityUserSharePicker
+          users={users}
+          selected={form.shared_with}
+          onChange={(shared_with) => setForm({ ...form, shared_with })}
+        />
+      </div>
+      <div>
         <Label>Observações</Label>
         <Textarea
           rows={3}
@@ -780,11 +1219,131 @@ function ActivityForm({
         />
       </div>
 
+      {initial?.id && (
+        <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
+          <div>
+            <h3 className="font-medium">Comentários operacionais</h3>
+            <p className="text-xs text-muted-foreground">
+              Registre contexto, bloqueios e próximos passos sem sair da atividade.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="activity-comment">Novo comentário</Label>
+            <Textarea
+              id="activity-comment"
+              rows={3}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Ex.: aguardando validação do time X"
+            />
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => addCommentMutation.mutate()}
+                disabled={!comment.trim() || addCommentMutation.isPending}
+              >
+                {addCommentMutation.isPending ? "Salvando..." : "Adicionar comentário"}
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Comentários recentes</h4>
+            <div className="space-y-2">
+              {(commentsQuery.data?.data ?? []).map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-md border border-border bg-background p-3 text-sm"
+                >
+                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span>{item.author_name ?? item.author_email ?? "Sistema"}</span>
+                    <span>{new Date(item.created_at).toLocaleString()}</span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p>
+                </div>
+              ))}
+              {(commentsQuery.data?.data ?? []).length === 0 && (
+                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                  Nenhum comentário ainda.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-sm font-medium">Histórico operacional</h4>
+            <div className="space-y-2">
+              {(historyQuery.data?.data ?? []).map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-md border border-border bg-background p-3 text-sm"
+                >
+                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                    <span>{item.summary}</span>
+                    <span>{new Date(item.created_at).toLocaleString()}</span>
+                  </div>
+                  <p className="mt-2 text-sm">{item.details ? item.details : item.event_type}</p>
+                </div>
+              ))}
+              {(historyQuery.data?.data ?? []).length === 0 && (
+                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                  Nenhuma mudança registrada ainda.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <DialogFooter>
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar atividade"}
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+function ActivityUserSharePicker({
+  users,
+  selected,
+  onChange,
+}: {
+  users: DirectoryUser[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  return (
+    <div className="mt-1 max-h-32 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+      {users.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Nenhum outro usuário cadastrado.</p>
+      ) : (
+        users.map((item) => {
+          const checked = selected.includes(item.id);
+          return (
+            <label
+              key={item.id}
+              className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-xs hover:bg-muted/50"
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() =>
+                  onChange(
+                    checked ? selected.filter((id) => id !== item.id) : [...selected, item.id],
+                  )
+                }
+              />
+              <span className="min-w-0 truncate">{item.full_name || item.email}</span>
+              <span className="ml-auto truncate text-[10px] text-muted-foreground">
+                {item.email}
+              </span>
+            </label>
+          );
+        })
+      )}
+    </div>
   );
 }

@@ -2,6 +2,119 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [0.2.3](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.2...v0.2.3) (2026-07-27)
+
+
+### Documentação
+
+* **atividades:** adicionar filtros e organização na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([3e68c93](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3e68c9313b7d1ec3f8dc2ed7b8db7e9a87696ee8))
+
+
+### Funcionalidades
+
+* **activities:** adicionar filtros e organização na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([d8f5bf7](https://github.com/marcos-rts/Atlas-RTS_LW/commit/d8f5bf7b1e7b1372b79beedfc65a32cc7f143f68))
+* **activities:** adicionar filtros na listagem de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([cd89794](https://github.com/marcos-rts/Atlas-RTS_LW/commit/cd89794034bd75625a9e7c739864fc6baf587312))
+* adicionar autenticação e informações do usuário nas rotas ([610b112](https://github.com/marcos-rts/Atlas-RTS_LW/commit/610b1127b45152fea37d0249af23a9ec29dceada))
+* adicionar suporte a compartilhamento e tags em atividades e projetos ([bcc1dea](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bcc1dea5ea2892ba8ce68e58a4e19468e069d13e))
+* adicionar suporte a tags e compartilhamento em projetos e atividades ([00fcf02](https://github.com/marcos-rts/Atlas-RTS_LW/commit/00fcf0202329c853455c260755aa61d596fe8b58))
+* **migrations:** adicionar colunas de tags e compartilhamento nas tabelas de projetos e atividades ([0c61da5](https://github.com/marcos-rts/Atlas-RTS_LW/commit/0c61da54b3d35f7de5f9bde5926a05c833758702))
+* **schemas:** adicionar campos de filtro de datas na consulta de atividades [#5](https://github.com/marcos-rts/Atlas-RTS_LW/issues/5) ([bd370b2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bd370b220af63a350264a73debaa91d23ffe33ab))
+* **users:** adicionar função para listar usuários com filtros de pesquisa ([91c1735](https://github.com/marcos-rts/Atlas-RTS_LW/commit/91c1735279a6f44b74ac18a475cebc2843abbcf3))
+* **users:** adicionar função para listar usuários e atualizar tipos de projeto ([b7dbce2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/b7dbce258953afc5ee84d9cd1aad7a3027243436))
+
+### [0.2.2](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.1...v0.2.2) (2026-07-21)
+
+
+### Documentação
+
+* **catalogs:** adicionar CRUD para categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([3c336fc](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3c336fcff1bc5a7f44de0b459699dfe475d474df))
+
+
+### Funcionalidades
+
+* **activities:** integrar categorias e tipos no formulário de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([c547cfa](https://github.com/marcos-rts/Atlas-RTS_LW/commit/c547cfa7bf9a719f0c56f4febfad0dfc7be1377b))
+* **catalogs:** adicionar ícone de categorias e tipos no menu de navegação [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([1676a3c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/1676a3cb004469815ee3e21baa90e3ae8c679beb))
+* **catalogs:** adicionar rota autenticada para gerenciamento de categorias [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([9a144a7](https://github.com/marcos-rts/Atlas-RTS_LW/commit/9a144a731be20b89bb93fb3dbacb2184d361033a))
+* **catalogs:** implementar API para gerenciamento de categorias e tipos [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([973e808](https://github.com/marcos-rts/Atlas-RTS_LW/commit/973e80810c3ca48854bd14710885f1b7de2805ec))
+* **catalogs:** implementar CRUD para categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([67518bb](https://github.com/marcos-rts/Atlas-RTS_LW/commit/67518bb12d15afab084bdabd970c8a121235d562))
+* **catalogs:** implementar página de gerenciamento de categorias e tipos [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([66feb50](https://github.com/marcos-rts/Atlas-RTS_LW/commit/66feb50a290ee65a18ffdf1167e99aacc5dae50d))
+* **migrations:** criar tabelas de categorias e tipos de atividades [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4) ([3a34d0e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3a34d0eff95a6ddd2d7378ff7752d83aa07d82ae))
+
+
+### Manutenção
+
+* **merge:** merge branchs ([dbbc680](https://github.com/marcos-rts/Atlas-RTS_LW/commit/dbbc68049eb4b13d728701560949344dd603da76)), closes [feature/#4](https://github.com/feature/Atlas-RTS_LW/issues/4) [#4](https://github.com/marcos-rts/Atlas-RTS_LW/issues/4)
+
+### [0.2.1](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.0...v0.2.1) (2026-07-21)
+
+
+### Documentação
+
+* **goals:** adicionar documentação para controle de metas e endpoints da API [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([f2175e3](https://github.com/marcos-rts/Atlas-RTS_LW/commit/f2175e3a0dfcaca40b63585cc48f7d649ebd3a6e))
+
+
+### Funcionalidades
+
+* **app-layout:** adicionar ícone de metas ao menu de navegação [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([71390a6](https://github.com/marcos-rts/Atlas-RTS_LW/commit/71390a68db37c8cb22582a1e3be32473e26359db))
+* **database:** criar tabela de metas com campos e restrições necessárias [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([caa2c8e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/caa2c8ed662ab4ba56fb8f2fd07afbc96f762f4b))
+* **goals:** adicionar funções e tipos para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([b132e41](https://github.com/marcos-rts/Atlas-RTS_LW/commit/b132e41c3ec7169c573090ed9cd948f91ecebff4))
+* **goals:** adicionar rota para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([dee0dad](https://github.com/marcos-rts/Atlas-RTS_LW/commit/dee0dad7be16657096501bc9cf577117bfabdb35))
+* **goals:** adicionar rotas para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([409c61c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/409c61c1a83f3b64be0a36ed0564abe6598b041e))
+* **goals:** implementar esquema e funções para gerenciamento de metas [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([2bb728a](https://github.com/marcos-rts/Atlas-RTS_LW/commit/2bb728a683b4cc509b2dc8b203307ff4132be14b))
+* **goals:** implementar página de gerenciamento de metas  [#6](https://github.com/marcos-rts/Atlas-RTS_LW/issues/6) ([c0808d2](https://github.com/marcos-rts/Atlas-RTS_LW/commit/c0808d2c6e881ecd7ae8ac902d5a5b03775002fb))
+
+
+### Manutenção
+
+* **merge:** merge branch ([d3bf950](https://github.com/marcos-rts/Atlas-RTS_LW/commit/d3bf9502173714d9ceee94548e6b699f29a0f655)), closes [feature/#6](https://github.com/feature/Atlas-RTS_LW/issues/6)
+
+## [0.2.0](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.1.3...v0.2.0) (2026-07-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* **readme:** adicionar instruções para execução de testes de integração no README
+
+### Correções
+
+* **env:** adicionar verificação de ambiente antes de carregar variáveis do dotenv [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([8e2652f](https://github.com/marcos-rts/Atlas-RTS_LW/commit/8e2652fca09ab05377e6a3a956c580a4c190d0eb))
+
+
+### Documentação
+
+* **docs:** adicionar documentação para fechamento da versão 1.0 [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([8fce4f7](https://github.com/marcos-rts/Atlas-RTS_LW/commit/8fce4f77b8d1fb840c6f8d10a7e90afcf17c5189))
+* **issues:** adicionar documentação para fechamento da versão ([24f6334](https://github.com/marcos-rts/Atlas-RTS_LW/commit/24f6334ec32a81cbf127a07459d739efac81c96c))
+* **issues:** adicionar documentação para fluxo de reset de senha e testes de integração [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([4612d1b](https://github.com/marcos-rts/Atlas-RTS_LW/commit/4612d1b3f6e5b8bc63df9fea9ce1d644af9d6e5f))
+* **readme:** adicionar instruções para execução de testes de integração no README ([7ed9a5e](https://github.com/marcos-rts/Atlas-RTS_LW/commit/7ed9a5e92644cfe3342186775bc845b7530d7849))
+* **readme:** atualizar README para remover referência à recuperação de senha no backlog [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([f2bae44](https://github.com/marcos-rts/Atlas-RTS_LW/commit/f2bae44f1d5e065aaef46a2459182e992aa8b5c0))
+
+
+### Funcionalidades
+
+* **activities:** adicionar endpoints para comentários e eventos de atividades [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([a384139](https://github.com/marcos-rts/Atlas-RTS_LW/commit/a384139138d8d60c3248f224c6bd6e0344c2eb50))
+* **api:** adicionar tipos e funções para atenção operacional [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([92f3fc8](https://github.com/marcos-rts/Atlas-RTS_LW/commit/92f3fc821ee5a5879b299483419b7d23dad56512))
+* **auth:** adicionar funções para solicitação e confirmação de redefinição de senha [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([5b2d884](https://github.com/marcos-rts/Atlas-RTS_LW/commit/5b2d88409b03571fc8431d3a558d07264249eebb))
+* **auth:** adicionar suporte para redefinição de senha com novos schemas e funções [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([74a6891](https://github.com/marcos-rts/Atlas-RTS_LW/commit/74a68910df7cc2f8e8d48f8db281521c544cb185))
+* **auth:** implementar fluxo de recuperação e redefinição de senha [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([3b2b40c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/3b2b40c5e4eab89310eb3de49a1c3c8b0b70e15c))
+* **auth:** implementar fluxo de redefinição de senha com solicitação e confirmação [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([795bdc9](https://github.com/marcos-rts/Atlas-RTS_LW/commit/795bdc97dc2d189288c5d91de0751484a4e8d38a))
+* **dashboard:** adicionar visualização da fila de atenção operacional e métricas relacionadas [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([17d925f](https://github.com/marcos-rts/Atlas-RTS_LW/commit/17d925f1d71ff8c0ba9836db6c926006f0b0fe01))
+* **database:** adicionar suporte para redefinição de senha com gerenciamento de tokens [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([aa40099](https://github.com/marcos-rts/Atlas-RTS_LW/commit/aa400992cf9c62120ed98ef1c9ee748094882b48))
+* **db:** adicionar suporte para comentários e eventos de atividade no pool de memória [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([8e212f4](https://github.com/marcos-rts/Atlas-RTS_LW/commit/8e212f42fb953620d002d78c965f6625cd6d88af))
+* **db:** criar tabela activity_events para registrar eventos de atividade ([bf8a5e9](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bf8a5e97c74f1d9be2e39aa82f525dc5a497b112))
+* **pool:** adicionar suporte a sobreposição de pool de conexão [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([dd6d523](https://github.com/marcos-rts/Atlas-RTS_LW/commit/dd6d523d5c81792acfea21db92b7e8704608b1c9))
+* **repository:** atualizar funções de projeto e solicitante  [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([7160599](https://github.com/marcos-rts/Atlas-RTS_LW/commit/716059901ce6df8cbf0b3c3bdeafea207c5bb9f8))
+* **schemas:** adicionar schema e tipo para comentários de atividade [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([8e94f30](https://github.com/marcos-rts/Atlas-RTS_LW/commit/8e94f3031eeaed3d107b2d00755f82df9a2deaa6))
+* **tests:** adicionar implementação de pool de conexão em memória [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([8395e0c](https://github.com/marcos-rts/Atlas-RTS_LW/commit/8395e0cbc55a92558ba8316894fedf480e15fb82))
+* **tests:** adicionar scripts para execução de testes de integração [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([1e4e371](https://github.com/marcos-rts/Atlas-RTS_LW/commit/1e4e3713541e6aa0436c17ae734cddae2154b84c))
+* **tests:** adicionar teste de integração para atenção operacional, comentários e histórico [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([bdff6e5](https://github.com/marcos-rts/Atlas-RTS_LW/commit/bdff6e5ebaead8061b19945eb491a54b57936b3c))
+* **tests:** adicionar teste para fluxo de solicitação e confirmação de redefinição de senha [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([05875d3](https://github.com/marcos-rts/Atlas-RTS_LW/commit/05875d3312bc3d9ae4744ecd5f92ffc9d2c43447))
+* **tests:** adicionar testes de integração para autenticação e CRUD de projetos e solicitantes [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3) ([6b537c4](https://github.com/marcos-rts/Atlas-RTS_LW/commit/6b537c46c652ee6b1b5cd43cade8f0c2b06c585f))
+
+
+### Manutenção
+
+* **core:** merge branch ([b2666b8](https://github.com/marcos-rts/Atlas-RTS_LW/commit/b2666b837b69fdfa70031263e060abe70d270df0)), closes [feat/#3](https://github.com/feat/Atlas-RTS_LW/issues/3) [#3](https://github.com/marcos-rts/Atlas-RTS_LW/issues/3)
+
 ### [0.1.3](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.1.2...v0.1.3) (2026-06-23)
 
 

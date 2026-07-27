@@ -64,6 +64,8 @@ export const projectBaseSchema = z.object({
   has_github: z.preprocess(normalizeBooleanInput, z.boolean().default(false)),
   github_repo_url: nullableText,
   github_collaborators: z.array(z.string().trim().min(1).max(120)).default([]),
+  tags: z.array(z.string().trim().min(1).max(64)).default([]),
+  shared_with: z.array(z.union([idSchema, z.string().trim().email().max(255)])).default([]),
   notes: nullableText,
 });
 
@@ -102,6 +104,7 @@ export const activityBaseSchema = z.object({
   github_pr_number: nullableShortText,
   github_pr_url: nullableText,
   tags: z.array(z.string().trim().min(1).max(64)).default([]),
+  shared_with: z.array(z.union([idSchema, z.string().trim().email().max(255)])).default([]),
   notes: nullableText,
 });
 
@@ -124,4 +127,20 @@ export const listActivitiesQuerySchema = paginationSchema.extend({
   project_id: idSchema.optional(),
   requester_id: idSchema.optional(),
   search: z.string().trim().max(255).optional(),
+  start_from: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  start_to: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  due_from: z.preprocess(normalizeDateInput, z.string().date().optional()),
+  due_to: z.preprocess(normalizeDateInput, z.string().date().optional()),
 });
+
+export const activityCommentSchema = z.object({
+  content: z.string().trim().min(1).max(2000),
+});
+
+export type ActivityCommentInput = z.infer<typeof activityCommentSchema>;
+export type ProjectInput = z.infer<typeof projectBaseSchema>;
+export type RequesterInput = z.infer<typeof requesterBaseSchema>;
+export type ActivityInput = z.infer<typeof activityBaseSchema>;
+export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
+export type ListRequestersQuery = z.infer<typeof listRequestersQuerySchema>;
+export type ListActivitiesQuery = z.infer<typeof listActivitiesQuerySchema>;

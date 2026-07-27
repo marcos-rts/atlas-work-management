@@ -24,6 +24,8 @@ export type ProjectRow = {
   has_github: number | boolean;
   github_repo_url: string | null;
   github_collaborators: string[] | string | null;
+  tags: string[] | string | null;
+  shared_with: string[] | string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -71,6 +73,7 @@ export type ActivityRow = {
   github_pr_number: string | null;
   github_pr_url: string | null;
   tags: string[] | string | null;
+  shared_with: string[] | string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;

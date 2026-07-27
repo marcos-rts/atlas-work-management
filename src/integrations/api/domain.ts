@@ -14,6 +14,8 @@ export type Project = {
   has_github: boolean;
   github_repo_url: string | null;
   github_collaborators: string[] | null;
+  tags: string[] | null;
+  shared_with: string[] | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -61,6 +63,7 @@ export type Activity = {
   github_pr_number: string | null;
   github_pr_url: string | null;
   tags: string[] | null;
+  shared_with: string[] | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -82,10 +85,77 @@ export type DashboardSummary = {
   };
 };
 
+export type OperationalAttentionItem = {
+  id: string;
+  name: string;
+  status: string;
+  priority: string;
+  urgency: string;
+  impact: string;
+  priority_score: number;
+  due_at: string | null;
+  created_at: string;
+  days_open: number;
+  days_overdue: number;
+  attention_score: number;
+  reason: string;
+  action: string;
+  escalation: string;
+  severity: "low" | "medium" | "high";
+  has_github: boolean;
+  project_id: string | null;
+  requester_id: string | null;
+};
+
+export type ActivityComment = {
+  id: string;
+  activity_id: string;
+  author_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  author_name: string | null;
+  author_email: string | null;
+};
+
+export type ActivityEvent = {
+  id: string;
+  activity_id: string;
+  actor_id: string | null;
+  event_type: string;
+  summary: string;
+  details: string | null;
+  created_at: string;
+  actor_name: string | null;
+  actor_email: string | null;
+};
+
+export type OperationalAttentionSummary = {
+  data: OperationalAttentionItem[];
+  total: number;
+  blocked: number;
+  overdue: number;
+  due_today: number;
+  aging: number;
+};
+
 type ListResponse<T> = {
   data: T[];
   total: number;
 };
+
+export type DirectoryUser = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  avatar_url?: string | null;
+  area?: string | null;
+};
+
+export async function listUsers(search = "") {
+  return (await api.get<{ data: DirectoryUser[] }>("/api/auth/users", search ? { search } : {}))
+    .data;
+}
 
 export type ProjectInput = {
   name: string;
@@ -100,6 +170,8 @@ export type ProjectInput = {
   has_github?: boolean;
   github_repo_url?: string | null;
   github_collaborators?: string[];
+  tags?: string[];
+  shared_with?: string[];
   notes?: string | null;
 };
 
@@ -138,8 +210,27 @@ export type ActivityInput = {
   github_pr_number?: string | null;
   github_pr_url?: string | null;
   tags?: string[];
+  shared_with?: string[];
   notes?: string | null;
 };
+
+export async function getOperationalAttention() {
+  return api.get<OperationalAttentionSummary>("/api/activities/attention");
+}
+
+export async function listActivityComments(activityId: string) {
+  return api.get<{ data: ActivityComment[]; total: number }>(
+    `/api/activities/${activityId}/comments`,
+  );
+}
+
+export async function addActivityComment(activityId: string, content: string) {
+  return api.post<{ id: string }>(`/api/activities/${activityId}/comments`, { content });
+}
+
+export async function listActivityHistory(activityId: string) {
+  return api.get<{ data: ActivityEvent[]; total: number }>(`/api/activities/${activityId}/history`);
+}
 
 export async function listProjects() {
   return (await api.get<ListResponse<Project>>("/api/projects", { limit: 100, offset: 0 })).data;
@@ -174,8 +265,24 @@ export async function deleteRequester(id: string) {
   return api.del(`/api/requesters/${id}`);
 }
 
-export async function listActivities() {
-  return (await api.get<ListResponse<Activity>>("/api/activities", { limit: 100, offset: 0 })).data;
+export type ActivityListFilters = {
+  status?: string;
+  priority?: string;
+  search?: string;
+  start_from?: string;
+  start_to?: string;
+  due_from?: string;
+  due_to?: string;
+};
+
+export async function listActivities(filters: ActivityListFilters = {}) {
+  return (
+    await api.get<ListResponse<Activity>>("/api/activities", {
+      limit: 100,
+      offset: 0,
+      ...filters,
+    })
+  ).data;
 }
 
 export async function createActivity(payload: ActivityInput) {
