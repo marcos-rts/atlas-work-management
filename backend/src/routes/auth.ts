@@ -10,6 +10,7 @@ import {
   findPasswordResetByTokenHash,
   findRolesByUserId,
   findUserByEmail,
+  listUsers,
   markPasswordResetUsed,
   revokeSession,
   revokeSessionsByUserId,
@@ -31,6 +32,18 @@ import { signSessionToken } from "../auth/jwt.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
 
 export const authRouter = Router();
+
+authRouter.get("/users", requireAuth, async (req, res) => {
+  const pool = getPool();
+  if (!pool) {
+    return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+  const auth = (req as AuthenticatedRequest).auth;
+  if (!auth) return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
+  const search = typeof req.query.search === "string" ? req.query.search : "";
+  const users = await listUsers(pool, auth.userId, search);
+  return res.json({ data: users });
+});
 
 function sha256Hex(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -175,7 +188,9 @@ authRouter.post("/password-reset/confirm", async (req, res, next) => {
     const tokenHash = sha256Hex(payload.token);
     const reset = await findPasswordResetByTokenHash(pool, tokenHash);
     if (!reset || reset.used_at || reset.expires_at.getTime() < Date.now()) {
-      return res.status(400).json({ error: { message: "Invalid or expired reset token", status: 400 } });
+      return res
+        .status(400)
+        .json({ error: { message: "Invalid or expired reset token", status: 400 } });
     }
 
     const passwordHash = await hashPassword(payload.password);
