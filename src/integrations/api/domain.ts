@@ -14,6 +14,8 @@ export type Project = {
   has_github: boolean;
   github_repo_url: string | null;
   github_collaborators: string[] | null;
+  tags: string[] | null;
+  shared_with: string[] | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -61,6 +63,7 @@ export type Activity = {
   github_pr_number: string | null;
   github_pr_url: string | null;
   tags: string[] | null;
+  shared_with: string[] | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
@@ -141,6 +144,19 @@ type ListResponse<T> = {
   total: number;
 };
 
+export type DirectoryUser = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  avatar_url?: string | null;
+  area?: string | null;
+};
+
+export async function listUsers(search = "") {
+  return (await api.get<{ data: DirectoryUser[] }>("/api/auth/users", search ? { search } : {}))
+    .data;
+}
+
 export type ProjectInput = {
   name: string;
   description?: string | null;
@@ -154,6 +170,8 @@ export type ProjectInput = {
   has_github?: boolean;
   github_repo_url?: string | null;
   github_collaborators?: string[];
+  tags?: string[];
+  shared_with?: string[];
   notes?: string | null;
 };
 
@@ -192,6 +210,7 @@ export type ActivityInput = {
   github_pr_number?: string | null;
   github_pr_url?: string | null;
   tags?: string[];
+  shared_with?: string[];
   notes?: string | null;
 };
 
