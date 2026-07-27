@@ -13,6 +13,8 @@ import {
   addActivityComment,
   type Activity,
   type Project,
+  type DirectoryUser,
+  listUsers,
 } from "@/integrations/api/domain";
 import { listGoals, type Goal } from "@/integrations/api/goals";
 import { Button } from "@/components/ui/button";
@@ -93,6 +95,7 @@ type ActivityFormValues = {
   github_pr_number: string;
   github_pr_url: string;
   tags: string;
+  shared_with: string[];
   notes: string;
 };
 
@@ -120,6 +123,7 @@ function ActivitiesPage() {
   const [filterCategory, setFilterCategory] = useState<string>("all");
   const [filterActivityType, setFilterActivityType] = useState<string>("all");
   const [filterGithub, setFilterGithub] = useState<string>("all");
+  const [filterTag, setFilterTag] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   const { data: activities = [] } = useQuery({
@@ -151,6 +155,11 @@ function ActivitiesPage() {
     queryFn: listGoals,
   });
 
+  const { data: users = [] } = useQuery({
+    queryKey: ["directory-users"],
+    queryFn: () => listUsers(),
+  });
+
   const periodRange = useMemo(() => {
     if (datePreset === "custom") return { from: customFrom, to: customTo };
     if (datePreset === "all") return { from: "", to: "" };
@@ -174,6 +183,7 @@ function ActivitiesPage() {
         if (filterActivityType !== "all" && a.activity_type !== filterActivityType) return false;
         if (filterGithub === "yes" && !a.has_github) return false;
         if (filterGithub === "no" && a.has_github) return false;
+        if (filterTag !== "all" && !a.tags?.includes(filterTag)) return false;
         if (
           search &&
           ![a.name, a.description, a.external_id, a.demand_code, ...(a.tags ?? [])]
@@ -203,6 +213,7 @@ function ActivitiesPage() {
       filterCategory,
       filterActivityType,
       filterGithub,
+      filterTag,
       search,
       periodRange,
     ],
@@ -216,6 +227,7 @@ function ActivitiesPage() {
     setFilterCategory("all");
     setFilterActivityType("all");
     setFilterGithub("all");
+    setFilterTag("all");
     setSearch("");
     setDatePreset("all");
     setCustomFrom("");
@@ -784,6 +796,7 @@ function ActivityForm({
   requesters,
   categories,
   activityTypes,
+  users,
   onSubmit,
   loading,
 }: {
@@ -792,6 +805,7 @@ function ActivityForm({
   requesters: { id: string; name: string }[];
   categories: CatalogItem[];
   activityTypes: CatalogItem[];
+  users: DirectoryUser[];
   onSubmit: (v: ActivityFormValues) => void;
   loading: boolean;
 }) {
@@ -823,6 +837,7 @@ function ActivityForm({
     github_pr_number: initial?.github_pr_number ?? "",
     github_pr_url: initial?.github_pr_url ?? "",
     tags: initial?.tags?.join(", ") ?? "",
+    shared_with: initial?.shared_with ?? [],
     notes: initial?.notes ?? "",
   });
 
@@ -900,6 +915,7 @@ function ActivityForm({
           requester_id: form.requester_id || null,
           assignee_id: form.assignee_id || null,
           tags: form.tags ? parseList(form.tags) : [],
+          shared_with: form.shared_with,
           start_at: form.start_at ? new Date(form.start_at).toISOString() : null,
           due_at: form.due_at ? new Date(form.due_at).toISOString() : null,
           completed_at: form.completed_at ? new Date(form.completed_at).toISOString() : null,
@@ -1187,6 +1203,14 @@ function ActivityForm({
         />
       </div>
       <div>
+        <Label>Compartilhar com</Label>
+        <ActivityUserSharePicker
+          users={users}
+          selected={form.shared_with}
+          onChange={(shared_with) => setForm({ ...form, shared_with })}
+        />
+      </div>
+      <div>
         <Label>Observações</Label>
         <Textarea
           rows={3}
@@ -1279,5 +1303,47 @@ function ActivityForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+function ActivityUserSharePicker({
+  users,
+  selected,
+  onChange,
+}: {
+  users: DirectoryUser[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  return (
+    <div className="mt-1 max-h-32 space-y-1 overflow-y-auto rounded-md border border-border p-2">
+      {users.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Nenhum outro usuário cadastrado.</p>
+      ) : (
+        users.map((item) => {
+          const checked = selected.includes(item.id);
+          return (
+            <label
+              key={item.id}
+              className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-xs hover:bg-muted/50"
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() =>
+                  onChange(
+                    checked ? selected.filter((id) => id !== item.id) : [...selected, item.id],
+                  )
+                }
+              />
+              <span className="min-w-0 truncate">{item.full_name || item.email}</span>
+              <span className="ml-auto truncate text-[10px] text-muted-foreground">
+                {item.email}
+              </span>
+            </label>
+          );
+        })
+      )}
+    </div>
   );
 }
