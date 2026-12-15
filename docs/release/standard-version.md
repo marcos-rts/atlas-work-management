@@ -51,7 +51,7 @@ Exemplos úteis:
 - `feat(auth): adiciona login local`
 - `fix(api): corrige validação de atividades`
 - `docs(release): atualiza changelog`
-- `refactor(front): troca client do Supabase`
+- `refactor(front): ajusta cliente da API`
 
 ## Problemas comuns
 
