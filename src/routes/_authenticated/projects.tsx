@@ -8,6 +8,7 @@ import {
   deleteProject,
   listUsers,
   type Project,
+  type ProjectInput,
   type DirectoryUser,
 } from "@/integrations/api/domain";
 import { useAuth } from "@/hooks/use-auth";
@@ -122,13 +123,12 @@ function ProjectsPage() {
   });
 
   const upsert = useMutation({
-    mutationFn: async (form: ProjectFormValues) => {
+    mutationFn: async (form: ProjectInput) => {
       const payload = {
         ...form,
         owner_id: form.owner_id || user?.id || null,
         has_github: Boolean(form.has_github),
         github_repo_url: form.has_github ? form.github_repo_url || null : null,
-        github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
         shared_with: form.shared_with,
       };
       if (editing) {
@@ -388,7 +388,7 @@ function ProjectForm({
   ownerId: string | null;
   projects: Project[];
   users: DirectoryUser[];
-  onSubmit: (v: ProjectFormValues) => void;
+  onSubmit: (v: ProjectInput) => void;
   loading: boolean;
 }) {
   const [form, setForm] = useState(() => createProjectFormValues(initial, ownerId));
@@ -404,6 +404,7 @@ function ProjectForm({
           start_date: form.start_date || null,
           end_date_planned: form.end_date_planned || null,
           end_date_actual: form.end_date_actual || null,
+          github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
           tags: parseList(form.tags),
         });
       }}
