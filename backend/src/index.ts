@@ -2,6 +2,7 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { applyConfiguredMigrations, getInstallTokenForStartup } from "./routes/setup.js";
+import { getBootstrapCodeForStartup } from "./routes/auth.js";
 
 const app = createApp();
 
@@ -19,6 +20,10 @@ async function start() {
       console.error("[atlas-api] database migration failed during startup", error);
       process.exitCode = 1;
       return;
+    }
+    const bootstrapCode = await getBootstrapCodeForStartup();
+    if (bootstrapCode) {
+      console.info(`[atlas-api] First administrator bootstrap code: ${bootstrapCode}`);
     }
   }
 
