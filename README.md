@@ -207,12 +207,16 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - O front já consome a API própria via `src/integrations/api/*`.
 - O front usa `/api` por padrão no dev com proxy. Se precisar chamar a API direto, ajuste `VITE_API_BASE_URL`.
 
-## Auth Própria
+## Auth Própria e Permissões
 
-- Endpoints ativos: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/password-reset/request`, `POST /api/auth/password-reset/confirm`.
-- Sessões persistidas em MySQL/MariaDB via tabela `sessions`.
-- O front usa `credentials: include` e depende do cookie httpOnly emitido pela API.
-- Backlog explícito: Google OAuth.
+- Sessões persistidas em MySQL/MariaDB e cookie `httpOnly`; a API recarrega o papel e o estado da conta no banco em cada requisição.
+- Sem administrador ativo, a API imprime nos logs um código de bootstrap de uso único. Abra `/auth`, crie o primeiro administrador com esse código e entre com a conta criada.
+- O cadastro público fica bloqueado depois do bootstrap. Administradores criam contas e alteram papéis ou suspendem usuários em `/users`.
+- `admin` controla usuários e configurações; `gestor` administra dados de projetos, atividades, metas e catálogos; `usuario` acessa os registros próprios ou compartilhados.
+- Senhas novas precisam ter pelo menos 12 caracteres. A recuperação usa tokens aleatórios de uso único, armazenados como hash e com validade de 30 minutos.
+- Para enviar links de recuperação, o administrador configura chave do Resend, remetente verificado e URL pública em `/users`. Os dados são armazenados no arquivo privado `~/.atlas/config.cfg`; o remetente/domínio precisa estar autorizado no Resend.
+- Requisições com sessão usam proteção CSRF por cookie e cabeçalho `X-Atlas-CSRF`, além da validação de origem. Login, bootstrap e recuperação têm limites de tentativas por processo.
+- Google OAuth continua no backlog.
 
 ## API de Domínio
 
