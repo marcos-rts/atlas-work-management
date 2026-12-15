@@ -26,6 +26,7 @@ import {
   FolderKanban,
   PlayCircle,
   Flame,
+  type LucideIcon,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -38,7 +39,7 @@ const COLORS = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#64748b"
 function Dashboard() {
   const { data: activities = [] } = useQuery({
     queryKey: ["activities", "all"],
-    queryFn: listActivities,
+    queryFn: () => listActivities(),
   });
 
   const { data: projects = [] } = useQuery({
@@ -66,7 +67,10 @@ function Dashboard() {
     if (!a.due_at) return false;
     const due = new Date(a.due_at);
     const today = new Date(now);
-    return due.toISOString().slice(0, 10) === today.toISOString().slice(0, 10) && a.status !== "concluida";
+    return (
+      due.toISOString().slice(0, 10) === today.toISOString().slice(0, 10) &&
+      a.status !== "concluida"
+    );
   }).length;
   const activeProjects = projects.filter((p) => p.status === "em_andamento").length;
   const doneProjects = projects.filter((p) => p.status === "concluido").length;
@@ -105,7 +109,9 @@ function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Visão geral das atividades, projetos e fila operacional.</p>
+        <p className="text-sm text-muted-foreground">
+          Visão geral das atividades, projetos e fila operacional.
+        </p>
       </div>
 
       <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-9">
@@ -117,7 +123,12 @@ function Dashboard() {
         <Stat icon={Flame} label="Bloqueadas" value={blocked} color="text-destructive" />
         <Stat icon={AlertTriangle} label="Vencem hoje" value={dueToday} color="text-warning" />
         <Stat icon={FolderKanban} label="Projetos ativos" value={activeProjects} />
-        <Stat icon={CheckCircle2} label="Projetos concluídos" value={doneProjects} color="text-success" />
+        <Stat
+          icon={CheckCircle2}
+          label="Projetos concluídos"
+          value={doneProjects}
+          color="text-success"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -148,9 +159,15 @@ function Dashboard() {
                             : "bg-slate-500/15 text-slate-300"
                       }`}
                     >
-                      {item.severity === "high" ? "Crítico" : item.severity === "medium" ? "Atenção" : "Normal"}
+                      {item.severity === "high"
+                        ? "Crítico"
+                        : item.severity === "medium"
+                          ? "Atenção"
+                          : "Normal"}
                     </Badge>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">★ {item.attention_score}</span>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      ★ {item.attention_score}
+                    </span>
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
@@ -179,11 +196,10 @@ function Dashboard() {
           </div>
           <div className="mt-4 space-y-2 text-sm text-muted-foreground">
             <p>
-              A fila operacional prioriza bloqueios, vencidos hoje e itens envelhecidos para orientar o trabalho do dia.
+              A fila operacional prioriza bloqueios, vencidos hoje e itens envelhecidos para
+              orientar o trabalho do dia.
             </p>
-            <p>
-              O score exibido na lista é explicável por status, prioridade, urgência e impacto.
-            </p>
+            <p>O score exibido na lista é explicável por status, prioridade, urgência e impacto.</p>
           </div>
         </ChartCard>
       </div>
@@ -301,7 +317,7 @@ function Stat({
   value,
   color = "text-foreground",
 }: {
-  icon: any;
+  icon: LucideIcon;
   label: string;
   value: number;
   color?: string;
@@ -328,7 +344,15 @@ function SummaryBox({ label, value }: { label: string; value: number }) {
   );
 }
 
-function MetricPill({ label, value, tone }: { label: string; value: number; tone: "destructive" | "warning" | "muted" }) {
+function MetricPill({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "destructive" | "warning" | "muted";
+}) {
   const toneClass =
     tone === "destructive"
       ? "border-red-500/30 bg-red-500/10 text-red-200"
