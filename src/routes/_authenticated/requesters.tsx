@@ -9,6 +9,7 @@ import {
   type Requester,
 } from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -108,6 +109,7 @@ function RequestersPage() {
               <DialogTitle>{editing ? "Editar" : "Novo"} solicitante</DialogTitle>
             </DialogHeader>
             <RequesterForm
+              key={editing?.id ?? "new"}
               initial={editing ?? undefined}
               onSubmit={(v) => upsert.mutate(v)}
               loading={upsert.isPending}
@@ -130,6 +132,7 @@ function RequestersPage() {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar solicitante ${r.name}`}
                     onClick={() => {
                       setEditing(r);
                       setOpen(true);
@@ -137,16 +140,21 @@ function RequestersPage() {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm("Excluir?")) del.mutate(r.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${r.name}”?`}
+                    description="O solicitante será removido permanentemente. Essa ação não pode ser desfeita."
+                    onConfirm={() => del.mutate(r.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir solicitante ${r.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </div>
               {r.email && (
@@ -208,7 +216,7 @@ function RequesterForm({
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>E-mail</Label>
           <Input

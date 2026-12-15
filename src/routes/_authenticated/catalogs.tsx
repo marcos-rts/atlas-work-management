@@ -11,6 +11,7 @@ import {
   type CatalogKind,
 } from "@/integrations/api/catalogs";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -112,6 +113,7 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
               </DialogTitle>
             </DialogHeader>
             <CatalogForm
+              key={editing?.id ?? "new"}
               initial={editing}
               onSubmit={(payload) => save.mutate(payload)}
               loading={save.isPending}
@@ -139,6 +141,7 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar ${title.toLowerCase()} ${item.name}`}
                     onClick={() => {
                       setEditing(item);
                       setOpen(true);
@@ -146,16 +149,21 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm(`Excluir ${title.toLowerCase()}?`)) remove.mutate(item.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${item.name}”?`}
+                    description={`Este item de ${title.toLowerCase()} será removido permanentemente. Essa ação não pode ser desfeita.`}
+                    onConfirm={() => remove.mutate(item.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir ${title.toLowerCase()} ${item.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </div>
             ))}

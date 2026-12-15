@@ -19,6 +19,7 @@ import {
 } from "@/integrations/api/domain";
 import { listGoals, type Goal } from "@/integrations/api/goals";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -319,6 +320,7 @@ function ActivitiesPage() {
               <DialogTitle>{editing ? "Editar atividade" : "Nova atividade"}</DialogTitle>
             </DialogHeader>
             <ActivityForm
+              key={editing?.id ?? "new"}
               initial={editing ?? undefined}
               projects={projects}
               requesters={requesters}
@@ -355,10 +357,11 @@ function ActivitiesPage() {
           </TabsList>
         </Tabs>
         <Input
-          placeholder="Buscar..."
+          placeholder="Buscar atividade..."
+          aria-label="Buscar atividades"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="h-9 w-48"
+          className="h-9 w-full sm:w-56"
         />
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="h-9 w-40">
@@ -386,6 +389,11 @@ function ActivitiesPage() {
             ))}
           </SelectContent>
         </Select>
+        <details className="group relative">
+          <summary className="flex h-9 cursor-pointer list-none items-center rounded-md border border-input bg-background px-3 text-sm hover:bg-accent">
+            Mais filtros <span className="ml-1 text-muted-foreground">⌄</span>
+          </summary>
+          <div className="absolute left-0 z-20 mt-2 grid min-w-[min(90vw,42rem)] grid-cols-1 gap-2 rounded-lg border bg-popover p-3 shadow-lg sm:grid-cols-2 lg:grid-cols-3">
         <Select value={filterProject} onValueChange={setFilterProject}>
           <SelectTrigger className="h-9 w-44">
             <SelectValue placeholder="Projeto" />
@@ -483,12 +491,40 @@ function ActivitiesPage() {
           <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
           Limpar filtros
         </Button>
+          </div>
+        </details>
       </div>
       <div className="text-xs text-muted-foreground">
         Exibindo {filtered.length} de {activities.length} atividades
       </div>
+      {filtered.length === 0 && (
+        <div className="rounded-lg border border-dashed p-8 text-center">
+          <p className="font-medium">
+            {activities.length === 0 ? "Você ainda não tem atividades" : "Nenhuma atividade encontrada"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {activities.length === 0
+              ? "Crie uma atividade para começar a organizar o trabalho."
+              : "Ajuste os filtros ou limpe a busca para ver suas atividades."}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              if (activities.length === 0) {
+                setEditing(null);
+                setOpen(true);
+              } else clearFilters();
+            }}
+          >
+            {activities.length === 0 ? <Plus className="mr-1.5 h-3.5 w-3.5" /> : <RotateCcw className="mr-1.5 h-3.5 w-3.5" />}
+            {activities.length === 0 ? "Criar atividade" : "Limpar filtros"}
+          </Button>
+        </div>
+      )}
 
-      {view === "organize" ? (
+      {filtered.length === 0 ? null : view === "organize" ? (
         <OrganizedActivities activities={filtered} projects={projects} goals={goals} />
       ) : view === "kanban" ? (
         <div className="grid gap-3 grid-cols-[repeat(6,minmax(260px,1fr))] overflow-x-auto pb-2">
@@ -511,15 +547,17 @@ function ActivitiesPage() {
                 </div>
                 <div className="p-2 space-y-2">
                   {items.map((a) => (
-                    <div
+                    <button
                       key={a.id}
+                      type="button"
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData("text/plain", a.id)}
                       onClick={() => {
                         setEditing(a);
                         setOpen(true);
                       }}
-                      className="cursor-grab rounded-md border border-border bg-card p-2.5 hover:border-primary/40 transition-colors active:cursor-grabbing"
+                      aria-label={`Editar atividade: ${a.name}`}
+                      className="block w-full cursor-grab rounded-md border border-border bg-card p-2.5 text-left hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
                     >
                       <div className="text-sm font-medium leading-snug">{a.name}</div>
                       {a.category && (
@@ -546,7 +584,7 @@ function ActivitiesPage() {
                         )}
                         {a.has_github && <GitBranch className="h-3 w-3 text-muted-foreground" />}
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -604,6 +642,7 @@ function ActivitiesPage() {
                       size="icon"
                       variant="ghost"
                       className="h-7 w-7"
+                      aria-label={`Editar atividade ${a.name}`}
                       onClick={() => {
                         setEditing(a);
                         setOpen(true);
@@ -611,16 +650,21 @@ function ActivitiesPage() {
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7 text-destructive"
-                      onClick={() => {
-                        if (confirm("Excluir?")) del.mutate(a.id);
-                      }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <ConfirmAction
+                      title={`Excluir “${a.name}”?`}
+                      description="A atividade será removida permanentemente. Essa ação não pode ser desfeita."
+                      onConfirm={() => del.mutate(a.id)}
+                      trigger={
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-destructive"
+                          aria-label={`Excluir atividade ${a.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      }
+                    />
                   </td>
                 </tr>
               ))}
@@ -940,7 +984,7 @@ function ActivityForm({
         />
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <Label>Categoria</Label>
           <Select
@@ -998,43 +1042,47 @@ function ActivityForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <Label>ID Externo</Label>
-          <Input
-            value={form.external_id}
-            onChange={(e) => setForm({ ...form, external_id: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Código Demanda</Label>
-          <Input
-            value={form.demand_code}
-            onChange={(e) => setForm({ ...form, demand_code: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Projeto</Label>
-          <Select
-            value={form.project_id || "none"}
-            onValueChange={(v) => setForm({ ...form, project_id: v === "none" ? "" : v })}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="—" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">— Nenhum —</SelectItem>
-              {projects.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div>
+        <Label>Projeto</Label>
+        <Select
+          value={form.project_id || "none"}
+          onValueChange={(v) => setForm({ ...form, project_id: v === "none" ? "" : v })}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione um projeto" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Sem projeto</SelectItem>
+            {projects.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Identificadores externos</summary>
+        <div className="grid grid-cols-1 gap-3 pb-3 sm:grid-cols-2">
+          <div>
+            <Label>ID externo</Label>
+            <Input
+              value={form.external_id}
+              onChange={(e) => setForm({ ...form, external_id: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label>Código da demanda</Label>
+            <Input
+              value={form.demand_code}
+              onChange={(e) => setForm({ ...form, demand_code: e.target.value })}
+            />
+          </div>
+        </div>
+      </details>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>Início</Label>
           <Input
@@ -1053,28 +1101,31 @@ function ActivityForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label>Horas estimadas</Label>
-          <Input
-            type="number"
-            step="0.5"
-            value={form.estimated_hours}
-            onChange={(e) => setForm({ ...form, estimated_hours: e.target.value })}
-          />
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Estimativa de esforço</summary>
+        <div className="grid grid-cols-1 gap-3 pb-3 sm:grid-cols-2">
+          <div>
+            <Label>Horas estimadas</Label>
+            <Input
+              type="number"
+              step="0.5"
+              value={form.estimated_hours}
+              onChange={(e) => setForm({ ...form, estimated_hours: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label>Horas gastas</Label>
+            <Input
+              type="number"
+              step="0.5"
+              value={form.spent_hours}
+              onChange={(e) => setForm({ ...form, spent_hours: e.target.value })}
+            />
+          </div>
         </div>
-        <div>
-          <Label>Horas gastas</Label>
-          <Input
-            type="number"
-            step="0.5"
-            value={form.spent_hours}
-            onChange={(e) => setForm({ ...form, spent_hours: e.target.value })}
-          />
-        </div>
-      </div>
+      </details>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <Label>Prioridade</Label>
           <Select value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v })}>
@@ -1129,10 +1180,10 @@ function ActivityForm({
           onValueChange={(v) => setForm({ ...form, requester_id: v === "none" ? "" : v })}
         >
           <SelectTrigger>
-            <SelectValue placeholder="—" />
+            <SelectValue placeholder="Selecione um solicitante" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">— Nenhum —</SelectItem>
+            <SelectItem value="none">Sem solicitante</SelectItem>
             {requesters.map((r) => (
               <SelectItem key={r.id} value={r.id}>
                 {r.name}
@@ -1142,6 +1193,9 @@ function ActivityForm({
         </Select>
       </div>
 
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Integrações e organização</summary>
+        <div className="space-y-3 pb-3">
       <div className="space-y-2 rounded-lg border border-border p-3">
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -1163,7 +1217,7 @@ function ActivityForm({
               value={form.github_collaborators}
               onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Input
                 placeholder="Nº Issue"
                 value={form.github_issue_number}
@@ -1213,6 +1267,8 @@ function ActivityForm({
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
         />
       </div>
+        </div>
+      </details>
 
       {initial?.id && (
         <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
@@ -1292,7 +1348,7 @@ function ActivityForm({
         </div>
       )}
 
-      <DialogFooter>
+      <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 backdrop-blur">
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar atividade"}
         </Button>

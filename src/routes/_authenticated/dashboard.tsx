@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { listActivities, listProjects, getOperationalAttention } from "@/integrations/api/domain";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,12 +17,10 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { ACTIVITY_STATUSES, PRIORITIES } from "@/lib/constants";
+import { ACTIVITY_STATUSES, PRIORITIES, labelOf } from "@/lib/constants";
 import {
-  Activity,
   Clock,
   AlertTriangle,
-  CheckCircle2,
   FolderKanban,
   PlayCircle,
   Flame,
@@ -47,18 +45,16 @@ function Dashboard() {
     queryFn: listProjects,
   });
 
-  const { data: attention } = useQuery({
+  const { data: attention, isLoading: attentionLoading } = useQuery({
     queryKey: ["attention", "operational"],
     queryFn: getOperationalAttention,
   });
 
   const now = Date.now();
-  const total = activities.length;
   const open = activities.filter((a) => ["backlog", "planejada"].includes(a.status)).length;
   const inProgress = activities.filter((a) =>
     ["em_desenvolvimento", "em_homologacao"].includes(a.status),
   ).length;
-  const done = activities.filter((a) => a.status === "concluida").length;
   const overdue = activities.filter(
     (a) => a.due_at && new Date(a.due_at).getTime() < now && a.status !== "concluida",
   ).length;
@@ -73,7 +69,6 @@ function Dashboard() {
     );
   }).length;
   const activeProjects = projects.filter((p) => p.status === "em_andamento").length;
-  const doneProjects = projects.filter((p) => p.status === "concluido").length;
 
   const byStatus = ACTIVITY_STATUSES.map((s) => ({
     name: s.label,
@@ -108,45 +103,40 @@ function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Visão geral das atividades, projetos e fila operacional.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-semibold tracking-tight">Visão geral</h1>
+            <p className="text-sm text-muted-foreground">O que precisa da sua atenção hoje.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/activities" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Abrir atividades
+            </Link>
+            <Link to="/projects" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Ver projetos
+            </Link>
+          </div>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Stat icon={Activity} label="Total" value={total} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Stat icon={Clock} label="Abertas" value={open} />
         <Stat icon={PlayCircle} label="Em andamento" value={inProgress} color="text-info" />
-        <Stat icon={CheckCircle2} label="Concluídas" value={done} color="text-success" />
         <Stat icon={AlertTriangle} label="Atrasadas" value={overdue} color="text-destructive" />
         <Stat icon={Flame} label="Bloqueadas" value={blocked} color="text-destructive" />
         <Stat icon={AlertTriangle} label="Vencem hoje" value={dueToday} color="text-warning" />
         <Stat icon={FolderKanban} label="Projetos ativos" value={activeProjects} />
-        <Stat
-          icon={CheckCircle2}
-          label="Projetos concluídos"
-          value={doneProjects}
-          color="text-success"
-        />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <ChartCard title="Fila de atenção operacional">
-          <div className="grid gap-3 md:grid-cols-4">
-            <MetricPill label="Bloqueados" value={attention?.blocked ?? 0} tone="destructive" />
-            <MetricPill label="Vencidos" value={attention?.overdue ?? 0} tone="destructive" />
-            <MetricPill label="Vencem hoje" value={attention?.due_today ?? 0} tone="warning" />
-            <MetricPill label="Envelhecendo" value={attention?.aging ?? 0} tone="muted" />
-          </div>
-          <div className="mt-4 space-y-3">
+      <ChartCard title={`Precisa de atenção${operational.length ? ` (${operational.length})` : ""}`}>
+          <div className="space-y-3">
             {operational.map((item) => (
-              <div key={item.id} className="rounded-lg border border-border bg-background/60 p-3">
+              <div key={item.id} className="rounded-lg border border-border bg-background p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="font-medium">{item.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {item.reason} · {item.action}
+                    <div className="mt-1 text-sm text-muted-foreground">
+                      {item.action || item.reason}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -160,51 +150,35 @@ function Dashboard() {
                       }`}
                     >
                       {item.severity === "high"
-                        ? "Crítico"
+                        ? "Urgente"
                         : item.severity === "medium"
                           ? "Atenção"
                           : "Normal"}
                     </Badge>
-                    <span className="text-[10px] text-muted-foreground tabular-nums">
-                      ★ {item.attention_score}
-                    </span>
                   </div>
                 </div>
-                <div className="mt-2 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
-                  <span>Status: {item.status}</span>
-                  <span>Prioridade: {item.priority}</span>
-                  <span>Urgência: {item.urgency}</span>
-                  <span>{item.days_open} dias aberto</span>
-                  {item.escalation && <span>Escalonamento: {item.escalation}</span>}
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>{labelOf(ACTIVITY_STATUSES, item.status)}</span>
+                  <span>Prioridade {labelOf(PRIORITIES, item.priority)}</span>
+                  {item.due_at && <span>Prazo {new Date(item.due_at).toLocaleDateString()}</span>}
                 </div>
               </div>
             ))}
             {operational.length === 0 && (
-              <div className="rounded-lg border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">
-                Nenhum item exigindo atenção imediata.
+              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                {attentionLoading
+                  ? "Carregando atividades…"
+                  : "Tudo em dia. Nenhuma atividade precisa de atenção agora."}
               </div>
             )}
           </div>
-        </ChartCard>
+      </ChartCard>
 
-        <ChartCard title="Resumo de operação">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <SummaryBox label="Fila de atenção" value={attention?.total ?? 0} />
-            <SummaryBox label="Itens abertos" value={open} />
-            <SummaryBox label="Atrasados" value={overdue} />
-            <SummaryBox label="Concluídos" value={done} />
-          </div>
-          <div className="mt-4 space-y-2 text-sm text-muted-foreground">
-            <p>
-              A fila operacional prioriza bloqueios, vencidos hoje e itens envelhecidos para
-              orientar o trabalho do dia.
-            </p>
-            <p>O score exibido na lista é explicável por status, prioridade, urgência e impacto.</p>
-          </div>
-        </ChartCard>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2">
+      <details className="group rounded-lg border bg-card">
+        <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium hover:bg-muted/40">
+          Ver gráficos e tendências <span className="float-right text-muted-foreground group-open:rotate-180">⌄</span>
+        </summary>
+      <div className="grid gap-4 border-t p-4 md:grid-cols-2">
         <ChartCard title="Atividades por status">
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={byStatus}>
@@ -307,6 +281,7 @@ function Dashboard() {
           </ResponsiveContainer>
         </ChartCard>
       </div>
+      </details>
     </div>
   );
 }
@@ -332,39 +307,6 @@ function Stat({
         <div className={`mt-1 font-display text-2xl font-semibold ${color}`}>{value}</div>
       </CardContent>
     </Card>
-  );
-}
-
-function SummaryBox({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-border bg-background/60 p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-    </div>
-  );
-}
-
-function MetricPill({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "destructive" | "warning" | "muted";
-}) {
-  const toneClass =
-    tone === "destructive"
-      ? "border-destructive/25 bg-destructive/10 text-destructive"
-      : tone === "warning"
-        ? "border-warning/35 bg-warning/15 text-warning-foreground"
-        : "border-border bg-background/60 text-foreground";
-
-  return (
-    <div className={`rounded-lg border p-3 ${toneClass}`}>
-      <div className="text-[10px] uppercase tracking-wide opacity-80">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-    </div>
   );
 }
 

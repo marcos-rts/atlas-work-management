@@ -18,6 +18,7 @@ import {
   type Project,
 } from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -136,6 +137,7 @@ function GoalsPage() {
               <DialogTitle>{editing ? "Editar meta" : "Nova meta"}</DialogTitle>
             </DialogHeader>
             <GoalForm
+              key={editing?.id ?? "new"}
               initial={editing}
               projects={projects}
               activities={activities}
@@ -191,7 +193,7 @@ function GoalsPage() {
                 setOpen(true);
               }}
               onDelete={() => {
-                if (confirm("Excluir meta?")) remove.mutate(goal.id);
+                remove.mutate(goal.id);
               }}
             />
           ))}
@@ -294,17 +296,24 @@ function GoalCard({
           {goal.activity_name && <div>Atividade: {goal.activity_name}</div>}
         </div>
         <div className="flex justify-end gap-1">
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onEdit}>
+          <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Editar meta ${goal.name}`} onClick={onEdit}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7 text-destructive"
-            onClick={onDelete}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <ConfirmAction
+            title={`Excluir “${goal.name}”?`}
+            description="A meta será removida permanentemente. Essa ação não pode ser desfeita."
+            onConfirm={onDelete}
+            trigger={
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-destructive"
+                aria-label={`Excluir meta ${goal.name}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            }
+          />
         </div>
       </CardContent>
     </Card>

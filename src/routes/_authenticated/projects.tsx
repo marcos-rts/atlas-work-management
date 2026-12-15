@@ -13,6 +13,7 @@ import {
 } from "@/integrations/api/domain";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,6 @@ import {
   Filter,
   Users,
   Tag,
-  FolderKanban,
   CalendarDays,
 } from "lucide-react";
 import { PROJECT_STATUSES, labelOf } from "@/lib/constants";
@@ -172,10 +172,14 @@ function ProjectsPage() {
     });
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Projetos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie projetos e subprojetos.</p>
+          <p className="text-sm text-muted-foreground">
+            {isLoading
+              ? "Carregando projetos…"
+              : `${projects.length} ${projects.length === 1 ? "projeto" : "projetos"}`}
+          </p>
         </div>
         <Dialog
           open={open}
@@ -207,46 +211,14 @@ function ProjectsPage() {
         </Dialog>
       </div>
 
-      <Card className="overflow-hidden border-border bg-card">
-        <CardContent className="p-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
-                <FolderKanban className="h-4 w-4" /> CARTEIRA DE PROJETOS
-              </div>
-              <h2 className="font-display text-xl font-bold">Estrutura e entregas</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {projects.length} projetos - organize por status, tags e pessoas.
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">
-                  {projects.filter((p) => p.status === "em_andamento").length}
-                </div>
-                <div className="text-[10px] text-muted-foreground">Em andamento</div>
-              </div>
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">
-                  {projects.filter((p) => p.status === "concluido").length}
-                </div>
-                <div className="text-[10px] text-muted-foreground">Concluídos</div>
-              </div>
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">{allTags.length}</div>
-                <div className="text-[10px] text-muted-foreground">Tags</div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
       <Card className="border-border/70">
         <CardContent className="flex flex-wrap items-center gap-2 p-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar projetos, tipos ou tags..."
+              placeholder="Buscar projeto..."
+              aria-label="Buscar projetos"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -286,7 +258,27 @@ function ProjectsPage() {
       ) : projects.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            Nenhum projeto ainda. Crie o primeiro.
+            <p className="font-medium text-foreground">Nenhum projeto ainda</p>
+            <p className="mt-1">Crie um projeto para reunir atividades e acompanhar entregas.</p>
+          </CardContent>
+        </Card>
+      ) : visibleProjects.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <p className="font-medium">Nenhum projeto encontrado</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tente mudar a busca ou os filtros.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+                setTagFilter("all");
+              }}
+            >
+              Limpar filtros
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -349,6 +341,7 @@ function ProjectsPage() {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar projeto ${p.name}`}
                     onClick={() => {
                       setEditing(p);
                       setOpen(true);
@@ -356,16 +349,21 @@ function ProjectsPage() {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm("Excluir projeto?")) del.mutate(p.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${p.name}”?`}
+                    description="O projeto será removido permanentemente. Essa ação não pode ser desfeita."
+                    onConfirm={() => del.mutate(p.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir projeto ${p.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -426,7 +424,7 @@ function ProjectForm({
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>Tipo</Label>
           <Input
@@ -496,7 +494,7 @@ function ProjectForm({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <Label>Início</Label>
           <Input
@@ -522,7 +520,7 @@ function ProjectForm({
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>Tags</Label>
           <Input
