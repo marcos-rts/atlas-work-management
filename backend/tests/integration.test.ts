@@ -140,7 +140,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "secret123",
+      password: "secret123-test",
       full_name: "Tester Atlas",
     }),
   });
@@ -157,7 +157,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "wrong123",
+      password: "wrong123-test",
     }),
   });
   assert.equal(loginFailure.status, 401);
@@ -167,7 +167,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "secret123",
+      password: "secret123-test",
     }),
   });
 
@@ -232,35 +232,49 @@ describe("backend integration", () => {
     await withServer(async ({ baseUrl }) => {
       await registerAndLogin(baseUrl);
 
-      const requestResponse = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test" }),
-      });
+      let resetUrl = "";
+      const originalInfo = console.info;
+      console.info = (...args: unknown[]) => {
+        const message = String(args[0] ?? "");
+        if (message.includes("Development password reset link:")) {
+          resetUrl = message.slice(message.indexOf("http://"));
+        }
+      };
+      let requestResponse: Response;
+      try {
+        requestResponse = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ email: "tester@atlas.test" }),
+        });
+      } finally {
+        console.info = originalInfo;
+      }
       assert.equal(requestResponse.status, 202);
       const requestBody = await jsonResponse(requestResponse);
       assert.equal(requestBody.requested, true);
-      assert.ok(requestBody.reset_token);
-      assert.ok(requestBody.reset_url);
+      assert.deepEqual(requestBody, { requested: true });
+      const resetToken = new URL(resetUrl).hash.slice(1).replace(/^token=/, "");
+      assert.equal(resetToken.length, 64);
 
       const confirmResponse = await fetch(`${baseUrl}/api/auth/password-reset/confirm`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ token: requestBody.reset_token, password: "newsecret123" }),
+        body: JSON.stringify({ token: resetToken, password: "new-secret-123" }),
       });
       assert.equal(confirmResponse.status, 204);
 
       const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test", password: "secret123" }),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "secret123-test" }),
       });
       assert.equal(oldLogin.status, 401);
 
       const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test", password: "newsecret123" }),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "new-secret-123" }),
       });
       assert.equal(newLogin.status, 200);
     });
