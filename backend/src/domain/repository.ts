@@ -420,7 +420,10 @@ export async function createActivity(pool: Pool, input: ActivityInput, createdBy
       start_at, due_at, completed_at, estimated_hours, spent_hours, priority, urgency, impact,
       project_id, requester_id, assignee_id, has_github, github_repo_url, github_collaborators, github_issue_number,
       github_issue_url, github_pr_number, github_pr_url, tags, shared_with, notes, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       input.name ?? null,
