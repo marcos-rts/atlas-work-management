@@ -31,7 +31,7 @@ O fluxo de reset de senha foi implementado no backend Express e integrado ao fro
 
 - Google OAuth.
 - Mudança no cadastro atual.
-- Recuperação baseada em Supabase.
+- Recuperação fora do fluxo de autenticação da API.
 
 ## Critérios de aceite atendidos
 
