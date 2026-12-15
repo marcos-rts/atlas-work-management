@@ -8,6 +8,7 @@ import {
   Search,
   Target,
   Tags,
+  ShieldCheck,
 } from "lucide-react";
 import { signOut } from "@/integrations/api/auth";
 import { useAuth } from "@/hooks/use-auth";
@@ -25,10 +26,11 @@ import {
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/activities", label: "Atividades", icon: ListChecks },
-  { to: "/goals", label: "Metas", icon: Target },
-  { to: "/catalogs", label: "Categorias e tipos", icon: Tags },
+  { to: "/goals", label: "Metas", icon: Target, roles: ["admin", "gestor"] },
+  { to: "/catalogs", label: "Categorias e tipos", icon: Tags, roles: ["admin", "gestor"] },
   { to: "/projects", label: "Projetos", icon: FolderKanban },
   { to: "/requesters", label: "Solicitantes", icon: Users },
+  { to: "/users", label: "Usuários", icon: ShieldCheck, roles: ["admin"] },
 ] as const;
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -58,7 +60,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <span className="font-display font-semibold tracking-tight">Atlas</span>
         </div>
         <nav className="flex-1 px-2 py-3 space-y-0.5">
-          {NAV.map((item) => {
+          {NAV.filter(
+            (item) => !("roles" in item && !item.roles.some((role) => user?.roles?.includes(role))),
+          ).map((item) => {
             const active = pathname.startsWith(item.to);
             return (
               <Link
