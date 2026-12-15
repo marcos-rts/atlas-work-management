@@ -1,12 +1,12 @@
-# Backend Auth Scaffold
+# Autenticação da API
 
 ## O que foi adicionado
 
 - Rotas em `backend/src/routes/auth.ts`.
-- JWT de sessão em cookie httpOnly.
+- Sessão em cookie `httpOnly`.
 - Persistência de sessões em tabela `sessions`.
 - Cadastro, login, usuário atual e logout.
-- Repositório MySQL/MariaDB para usuários, perfis, papéis e sessões.
+- Repositório MySQL/MariaDB para usuários, papéis e sessões.
 - Migration SQL inicial em `backend/migrations/001_init.sql`.
 
 ## Endpoints
@@ -16,6 +16,8 @@
 - `GET /api/auth/me`
 - `POST /api/auth/logout`
 
-## Observação
+## Segurança e administração
 
-O front ainda não consome esses endpoints. A troca do cliente Supabase será feita nas próximas fases da migração documentada.
+- O primeiro administrador é criado com código temporário exibido nos logs da API.
+- A API recarrega papéis e estado da conta em cada requisição autenticada.
+- A recuperação de senha usa tokens de uso único com expiração curta.

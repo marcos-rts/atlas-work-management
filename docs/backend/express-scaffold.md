@@ -1,4 +1,4 @@
-# Backend Express Scaffold
+# Backend Express
 
 ## O que existe agora
 
@@ -19,14 +19,4 @@ npm run backend:dev
 
 Copie `backend/.env.example` para um arquivo local e ajuste os valores quando o banco estiver pronto.
 
-## Observação
-
-Este scaffold não troca o front ainda. Ele prepara o corte para a próxima fase da migração documentada em `docs/migration/express-mysql-plan.md`.
-
-## Próximo passo
-
-A autenticação própria já está sendo preparada em `backend/src/routes/auth.ts` e será consumida pelo front na etapa seguinte.
-
-## Próxima camada
-
-A API de domínio já está sendo exposta em `backend/src/routes/projects.ts`, `backend/src/routes/requesters.ts`, `backend/src/routes/activities.ts` e `backend/src/routes/dashboard.ts`.
+O frontend consome a API em `src/integrations/api/`. As rotas de autenticação e domínio estão em `backend/src/routes/`; o modelo MySQL/MariaDB é mantido em `backend/migrations/`.
