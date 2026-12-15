@@ -13,7 +13,15 @@ import {
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -75,7 +83,9 @@ function JournalPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Diário pessoal</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Anote uma ideia ou lembrete sem abrir uma atividade.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Anote uma ideia ou lembrete sem abrir uma atividade.
+          </p>
         </div>
         <Dialog
           open={open}
@@ -96,7 +106,9 @@ function JournalPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? "Editar nota" : "Nova nota"}</DialogTitle>
-              <DialogDescription>Esta nota é privada e só aparece para sua conta.</DialogDescription>
+              <DialogDescription>
+                Esta nota é privada e só aparece para sua conta.
+              </DialogDescription>
             </DialogHeader>
             <JournalNoteForm
               key={editing?.id ?? "new"}
@@ -114,7 +126,9 @@ function JournalPage() {
             <NotebookPen className="h-4 w-4 text-primary" />
             Suas notas
           </CardTitle>
-          <CardDescription>Privadas para sua conta. Não são compartilhadas com outros usuários.</CardDescription>
+          <CardDescription>
+            Privadas para sua conta. Não são compartilhadas com outros usuários.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="relative">
@@ -131,9 +145,13 @@ function JournalPage() {
             <p className="py-8 text-center text-sm text-muted-foreground">Carregando suas notas…</p>
           ) : notes.length === 0 ? (
             <div className="rounded-lg border border-dashed px-4 py-12 text-center">
-              <p className="font-medium">{search ? "Nenhuma nota encontrada" : "Seu diário está vazio"}</p>
+              <p className="font-medium">
+                {search ? "Nenhuma nota encontrada" : "Seu diário está vazio"}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {search ? "Tente outro termo." : "Guarde uma ideia aqui e organize em atividade depois, se quiser."}
+                {search
+                  ? "Tente outro termo."
+                  : "Guarde uma ideia aqui e organize em atividade depois, se quiser."}
               </p>
             </div>
           ) : (
@@ -179,7 +197,11 @@ function JournalPage() {
                         description="Ela será apagada somente do seu diário pessoal."
                         onConfirm={() => remove.mutate(note.id)}
                         trigger={
-                          <Button size="icon" variant="ghost" aria-label={`Apagar nota ${note.title || "sem título"}`}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Apagar nota ${note.title || "sem título"}`}
+                          >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         }
@@ -241,7 +263,9 @@ function JournalNoteForm({
       </div>
       <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading || !body.trim()}>
           {loading ? "Salvando…" : initial ? "Salvar nota" : "Guardar nota"}

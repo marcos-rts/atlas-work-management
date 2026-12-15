@@ -110,7 +110,9 @@ function RequestersPage() {
             <DialogHeader>
               <DialogTitle>{editing ? "Editar" : "Novo"} solicitante</DialogTitle>
               <DialogDescription>
-                {editing ? "Atualize os dados de contato." : "Cadastre a pessoa que solicita as atividades."}
+                {editing
+                  ? "Atualize os dados de contato."
+                  : "Cadastre a pessoa que solicita as atividades."}
               </DialogDescription>
             </DialogHeader>
             <RequesterForm
@@ -252,7 +254,9 @@ function RequesterForm({
       </details>
       <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading}>
           Salvar

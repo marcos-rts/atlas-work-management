@@ -14,7 +14,13 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
@@ -137,7 +143,8 @@ function GithubPage() {
           <CardHeader>
             <CardTitle className="text-base">Integração ainda não configurada</CardTitle>
             <CardDescription>
-              Um administrador precisa cadastrar a GitHub App em Gestão de usuários. A conexão pessoal fica separada para cada conta do Atlas.
+              Um administrador precisa cadastrar a GitHub App em Gestão de usuários. A conexão
+              pessoal fica separada para cada conta do Atlas.
             </CardDescription>
           </CardHeader>
           {user?.roles?.includes("admin") && (
@@ -155,19 +162,26 @@ function GithubPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Trabalho no GitHub</CardTitle>
             <CardDescription>
-              Repositórios associados aos projetos do Atlas aparecem identificados na lista. O acesso é somente para leitura.
+              Repositórios associados aos projetos do Atlas aparecem identificados na lista. O
+              acesso é somente para leitura.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Tabs value={kind} onValueChange={(value) => setKind(value === "pulls" ? "pulls" : "issues")}>
+              <Tabs
+                value={kind}
+                onValueChange={(value) => setKind(value === "pulls" ? "pulls" : "issues")}
+              >
                 <TabsList>
                   <TabsTrigger value="issues">Issues</TabsTrigger>
                   <TabsTrigger value="pulls">Pull Requests</TabsTrigger>
                 </TabsList>
               </Tabs>
               <div className="flex flex-wrap gap-2">
-                <Select value={scope} onValueChange={(value) => setScope(value === "created" ? "created" : "assigned")}>
+                <Select
+                  value={scope}
+                  onValueChange={(value) => setScope(value === "created" ? "created" : "assigned")}
+                >
                   <SelectTrigger className="w-44" aria-label="Filtrar itens do GitHub">
                     <SelectValue />
                   </SelectTrigger>
@@ -199,19 +213,30 @@ function GithubPage() {
             </div>
 
             {items.isLoading ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">Carregando do GitHub…</p>
+              <p className="py-10 text-center text-sm text-muted-foreground">
+                Carregando do GitHub…
+              </p>
             ) : items.isError ? (
               <div className="rounded-lg border border-dashed px-4 py-10 text-center">
                 <p className="font-medium">Não foi possível carregar os itens</p>
                 <p className="mt-1 text-sm text-muted-foreground">{getErrorMessage(items.error)}</p>
-                <Button className="mt-4" size="sm" variant="outline" onClick={() => void items.refetch()}>
+                <Button
+                  className="mt-4"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void items.refetch()}
+                >
                   Tentar novamente
                 </Button>
               </div>
             ) : items.data?.data.length ? (
               <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">{items.data.total} resultados do GitHub</p>
-                {items.data.data.map((item) => <GithubItemCard key={item.id} item={item} />)}
+                <p className="text-xs text-muted-foreground">
+                  {items.data.total} resultados do GitHub
+                </p>
+                {items.data.data.map((item) => (
+                  <GithubItemCard key={item.id} item={item} />
+                ))}
               </div>
             ) : (
               <div className="rounded-lg border border-dashed px-4 py-10 text-center">
@@ -246,19 +271,30 @@ function GithubItemCard({ item }: { item: GithubItem }) {
           </a>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>{item.repository} #{item.number}</span>
+          <span>
+            {item.repository} #{item.number}
+          </span>
           {item.project_name && <span>Projeto: {item.project_name}</span>}
           <span>{item.comments} comentários</span>
           <span>Atualizado {new Date(item.updated_at).toLocaleDateString()}</span>
         </div>
         {item.labels.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
-            {item.labels.slice(0, 5).map((label) => <Badge key={label} variant="outline" className="text-[10px]">{label}</Badge>)}
+            {item.labels.slice(0, 5).map((label) => (
+              <Badge key={label} variant="outline" className="text-[10px]">
+                {label}
+              </Badge>
+            ))}
           </div>
         )}
       </div>
       <Button asChild size="sm" variant="ghost" className="shrink-0 self-start">
-        <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Abrir ${item.title} no GitHub`}>
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Abrir ${item.title} no GitHub`}
+        >
           Abrir <ExternalLink className="ml-1 h-3.5 w-3.5" />
         </a>
       </Button>

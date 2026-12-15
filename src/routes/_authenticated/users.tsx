@@ -255,12 +255,14 @@ function UsersPage() {
         <CardHeader>
           <CardTitle>GitHub pessoal</CardTitle>
           <CardDescription>
-            Configure a GitHub App usada para que cada pessoa conecte a própria conta. O segredo fica no servidor; tokens e itens do GitHub ficam isolados por usuário.
+            Configure a GitHub App usada para que cada pessoa conecte a própria conta. O segredo
+            fica no servidor; tokens e itens do GitHub ficam isolados por usuário.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
-            Crie uma GitHub App com permissão de leitura para Metadata, Issues e Pull requests. Use a URL de retorno abaixo no campo Callback URL da App.
+            Crie uma GitHub App com permissão de leitura para Metadata, Issues e Pull requests. Use
+            a URL de retorno abaixo no campo Callback URL da App.
           </div>
           <form
             key={`${githubAppConfig?.client_id ?? ""}:${githubAppConfig?.redirect_uri ?? ""}`}
@@ -287,7 +289,11 @@ function UsersPage() {
                 required={!githubAppConfig?.client_secret_configured}
                 minLength={1}
                 maxLength={500}
-                placeholder={githubAppConfig?.client_secret_configured ? "Já salvo; deixe em branco para manter" : "Client secret da GitHub App"}
+                placeholder={
+                  githubAppConfig?.client_secret_configured
+                    ? "Já salvo; deixe em branco para manter"
+                    : "Client secret da GitHub App"
+                }
                 autoComplete="new-password"
               />
             </div>
@@ -308,7 +314,8 @@ function UsersPage() {
             </Button>
           </form>
           <p className="text-xs text-muted-foreground">
-            A configuração é global; cada usuário precisa autorizar sua conta separadamente. A tela GitHub do Atlas só consulta Issues e PRs, sem criar nem alterar conteúdo.
+            A configuração é global; cada usuário precisa autorizar sua conta separadamente. A tela
+            GitHub do Atlas só consulta Issues e PRs, sem criar nem alterar conteúdo.
           </p>
         </CardContent>
       </Card>

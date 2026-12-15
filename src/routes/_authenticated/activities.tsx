@@ -314,7 +314,9 @@ function ActivitiesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Atividades</h1>
-          <p className="text-sm text-muted-foreground">Veja o que precisa ser feito e atualize o andamento.</p>
+          <p className="text-sm text-muted-foreground">
+            Veja o que precisa ser feito e atualize o andamento.
+          </p>
         </div>
         <Dialog
           open={open}
@@ -333,7 +335,9 @@ function ActivitiesPage() {
             <DialogHeader>
               <DialogTitle>{editing ? "Editar atividade" : "Nova atividade"}</DialogTitle>
               <DialogDescription>
-                {editing ? "Atualize os dados e o andamento da atividade." : "Comece pelo nome. Os demais campos podem ser preenchidos depois."}
+                {editing
+                  ? "Atualize os dados e o andamento da atividade."
+                  : "Comece pelo nome. Os demais campos podem ser preenchidos depois."}
               </DialogDescription>
             </DialogHeader>
             {editing ? (
@@ -419,103 +423,103 @@ function ActivitiesPage() {
             Mais filtros <span className="ml-1 text-muted-foreground">⌄</span>
           </summary>
           <div className="absolute left-0 z-20 mt-2 grid min-w-[min(90vw,42rem)] grid-cols-1 gap-2 rounded-lg border bg-popover p-3 shadow-lg sm:grid-cols-2 lg:grid-cols-3">
-        <Select value={filterProject} onValueChange={setFilterProject}>
-          <SelectTrigger className="h-9 w-44">
-            <SelectValue placeholder="Projeto" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os projetos</SelectItem>
-            {projects.map((project) => (
-              <SelectItem key={project.id} value={project.id}>
-                {project.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filterRequester} onValueChange={setFilterRequester}>
-          <SelectTrigger className="h-9 w-44">
-            <SelectValue placeholder="Solicitante" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os solicitantes</SelectItem>
-            {requesters.map((requester) => (
-              <SelectItem key={requester.id} value={requester.id}>
-                {requester.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="h-9 w-40">
-            <SelectValue placeholder="Categoria" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas categorias</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.name}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filterActivityType} onValueChange={setFilterActivityType}>
-          <SelectTrigger className="h-9 w-40">
-            <SelectValue placeholder="Tipo" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os tipos</SelectItem>
-            {activityTypes.map((type) => (
-              <SelectItem key={type.id} value={type.name}>
-                {type.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={filterGithub} onValueChange={setFilterGithub}>
-          <SelectTrigger className="h-9 w-36">
-            <SelectValue placeholder="GitHub" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Com ou sem GitHub</SelectItem>
-            <SelectItem value="yes">Com GitHub</SelectItem>
-            <SelectItem value="no">Sem GitHub</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          value={datePreset}
-          onValueChange={(value) => setDatePreset(value as typeof datePreset)}
-        >
-          <SelectTrigger className="h-9 w-44">
-            <SelectValue placeholder="Período" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os períodos</SelectItem>
-            <SelectItem value="week">Últimos 7 dias</SelectItem>
-            <SelectItem value="fortnight">Últimos 15 dias</SelectItem>
-            <SelectItem value="month">Últimos 30 dias</SelectItem>
-            <SelectItem value="custom">Personalizado / sprint</SelectItem>
-          </SelectContent>
-        </Select>
-        {datePreset === "custom" && (
-          <>
-            <Input
-              type="date"
-              className="h-9 w-36"
-              value={customFrom}
-              onChange={(event) => setCustomFrom(event.target.value)}
-            />
-            <Input
-              type="date"
-              className="h-9 w-36"
-              value={customTo}
-              onChange={(event) => setCustomTo(event.target.value)}
-            />
-          </>
-        )}
-        <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
-          <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-          Limpar filtros
-        </Button>
+            <Select value={filterProject} onValueChange={setFilterProject}>
+              <SelectTrigger className="h-9 w-44">
+                <SelectValue placeholder="Projeto" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os projetos</SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterRequester} onValueChange={setFilterRequester}>
+              <SelectTrigger className="h-9 w-44">
+                <SelectValue placeholder="Solicitante" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os solicitantes</SelectItem>
+                {requesters.map((requester) => (
+                  <SelectItem key={requester.id} value={requester.id}>
+                    {requester.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterCategory} onValueChange={setFilterCategory}>
+              <SelectTrigger className="h-9 w-40">
+                <SelectValue placeholder="Categoria" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas categorias</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.name}>
+                    {category.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterActivityType} onValueChange={setFilterActivityType}>
+              <SelectTrigger className="h-9 w-40">
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os tipos</SelectItem>
+                {activityTypes.map((type) => (
+                  <SelectItem key={type.id} value={type.name}>
+                    {type.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={filterGithub} onValueChange={setFilterGithub}>
+              <SelectTrigger className="h-9 w-36">
+                <SelectValue placeholder="GitHub" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Com ou sem GitHub</SelectItem>
+                <SelectItem value="yes">Com GitHub</SelectItem>
+                <SelectItem value="no">Sem GitHub</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select
+              value={datePreset}
+              onValueChange={(value) => setDatePreset(value as typeof datePreset)}
+            >
+              <SelectTrigger className="h-9 w-44">
+                <SelectValue placeholder="Período" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os períodos</SelectItem>
+                <SelectItem value="week">Últimos 7 dias</SelectItem>
+                <SelectItem value="fortnight">Últimos 15 dias</SelectItem>
+                <SelectItem value="month">Últimos 30 dias</SelectItem>
+                <SelectItem value="custom">Personalizado / sprint</SelectItem>
+              </SelectContent>
+            </Select>
+            {datePreset === "custom" && (
+              <>
+                <Input
+                  type="date"
+                  className="h-9 w-36"
+                  value={customFrom}
+                  onChange={(event) => setCustomFrom(event.target.value)}
+                />
+                <Input
+                  type="date"
+                  className="h-9 w-36"
+                  value={customTo}
+                  onChange={(event) => setCustomTo(event.target.value)}
+                />
+              </>
+            )}
+            <Button variant="outline" size="sm" className="h-9" onClick={clearFilters}>
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+              Limpar filtros
+            </Button>
           </div>
         </details>
       </div>
@@ -525,7 +529,9 @@ function ActivitiesPage() {
       {filtered.length === 0 && (
         <div className="rounded-lg border border-dashed p-8 text-center">
           <p className="font-medium">
-            {activities.length === 0 ? "Você ainda não tem atividades" : "Nenhuma atividade encontrada"}
+            {activities.length === 0
+              ? "Você ainda não tem atividades"
+              : "Nenhuma atividade encontrada"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
             {activities.length === 0
@@ -543,7 +549,11 @@ function ActivitiesPage() {
               } else clearFilters();
             }}
           >
-            {activities.length === 0 ? <Plus className="mr-1.5 h-3.5 w-3.5" /> : <RotateCcw className="mr-1.5 h-3.5 w-3.5" />}
+            {activities.length === 0 ? (
+              <Plus className="mr-1.5 h-3.5 w-3.5" />
+            ) : (
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+            )}
             {activities.length === 0 ? "Criar atividade" : "Limpar filtros"}
           </Button>
         </div>
@@ -895,7 +905,9 @@ function ActivityQuickForm({
       </p>
       <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading || !name.trim()}>
           {loading ? "Criando..." : "Criar atividade"}
@@ -1167,12 +1179,12 @@ function ActivityForm({
       </details>
 
       <div>
-          <Label>Prazo</Label>
-          <Input
-            type="datetime-local"
-            value={form.due_at}
-            onChange={(e) => setForm({ ...form, due_at: e.target.value })}
-          />
+        <Label>Prazo</Label>
+        <Input
+          type="datetime-local"
+          value={form.due_at}
+          onChange={(e) => setForm({ ...form, due_at: e.target.value })}
+        />
       </div>
 
       <details className="rounded-md border px-3">
@@ -1222,16 +1234,16 @@ function ActivityForm({
           <div>
             <Label>Urgência</Label>
             <Select value={form.urgency} onValueChange={(v) => setForm({ ...form, urgency: v })}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PRIORITIES.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PRIORITIES.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
           <div>
@@ -1273,166 +1285,172 @@ function ActivityForm({
       </div>
 
       <details className="rounded-md border px-3">
-        <summary className="cursor-pointer py-3 text-sm font-medium">Integrações e organização</summary>
+        <summary className="cursor-pointer py-3 text-sm font-medium">
+          Integrações e organização
+        </summary>
         <div className="space-y-3 pb-3">
-      <div className="space-y-2 rounded-lg border border-border p-3">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.has_github}
-            onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
-          />
-          <GitBranch className="h-3.5 w-3.5" /> Possui repositório GitHub
-        </label>
-        {form.has_github && (
-          <div className="space-y-2 pt-2">
-            <Input
-              placeholder="URL do repositório"
-              value={form.github_repo_url}
-              onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
-            />
-            <Input
-              placeholder="Colaboradores do projeto, separados por vírgula"
-              value={form.github_collaborators}
-              onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
-            />
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Input
-                placeholder="Nº Issue"
-                value={form.github_issue_number}
-                onChange={(e) => setForm({ ...form, github_issue_number: e.target.value })}
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.has_github}
+                onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
               />
-              <Input
-                placeholder="URL Issue"
-                value={form.github_issue_url}
-                onChange={(e) => setForm({ ...form, github_issue_url: e.target.value })}
-              />
-              <Input
-                placeholder="Nº PR"
-                value={form.github_pr_number}
-                onChange={(e) => setForm({ ...form, github_pr_number: e.target.value })}
-              />
-              <Input
-                placeholder="URL PR"
-                value={form.github_pr_url}
-                onChange={(e) => setForm({ ...form, github_pr_url: e.target.value })}
-              />
-            </div>
+              <GitBranch className="h-3.5 w-3.5" /> Possui repositório GitHub
+            </label>
+            {form.has_github && (
+              <div className="space-y-2 pt-2">
+                <Input
+                  placeholder="URL do repositório"
+                  value={form.github_repo_url}
+                  onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+                />
+                <Input
+                  placeholder="Colaboradores do projeto, separados por vírgula"
+                  value={form.github_collaborators}
+                  onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+                />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Input
+                    placeholder="Nº Issue"
+                    value={form.github_issue_number}
+                    onChange={(e) => setForm({ ...form, github_issue_number: e.target.value })}
+                  />
+                  <Input
+                    placeholder="URL Issue"
+                    value={form.github_issue_url}
+                    onChange={(e) => setForm({ ...form, github_issue_url: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Nº PR"
+                    value={form.github_pr_number}
+                    onChange={(e) => setForm({ ...form, github_pr_number: e.target.value })}
+                  />
+                  <Input
+                    placeholder="URL PR"
+                    value={form.github_pr_url}
+                    onChange={(e) => setForm({ ...form, github_pr_url: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div>
-        <Label>Tags</Label>
-        <Input
-          placeholder="tag1, tag2"
-          value={form.tags}
-          onChange={(e) => setForm({ ...form, tags: e.target.value })}
-        />
-      </div>
-      <div>
-        <Label>Compartilhar com</Label>
-        <ActivityUserSharePicker
-          users={users}
-          selected={form.shared_with}
-          onChange={(shared_with) => setForm({ ...form, shared_with })}
-        />
-      </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea
-          rows={3}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-      </div>
+          <div>
+            <Label>Tags</Label>
+            <Input
+              placeholder="tag1, tag2"
+              value={form.tags}
+              onChange={(e) => setForm({ ...form, tags: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label>Compartilhar com</Label>
+            <ActivityUserSharePicker
+              users={users}
+              selected={form.shared_with}
+              onChange={(shared_with) => setForm({ ...form, shared_with })}
+            />
+          </div>
+          <div>
+            <Label>Observações</Label>
+            <Textarea
+              rows={3}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </div>
         </div>
       </details>
 
       {initial?.id && (
         <details className="rounded-md border px-3">
-          <summary className="cursor-pointer py-3 text-sm font-medium">Comentários e histórico</summary>
-        <div className="space-y-4 pb-3">
-          <div>
-            <h3 className="font-medium">Comentários operacionais</h3>
-            <p className="text-xs text-muted-foreground">
-              Registre contexto, bloqueios e próximos passos sem sair da atividade.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="activity-comment">Novo comentário</Label>
-            <Textarea
-              id="activity-comment"
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Ex.: aguardando validação do time X"
-            />
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => addCommentMutation.mutate()}
-                disabled={!comment.trim() || addCommentMutation.isPending}
-              >
-                {addCommentMutation.isPending ? "Salvando..." : "Adicionar comentário"}
-              </Button>
+          <summary className="cursor-pointer py-3 text-sm font-medium">
+            Comentários e histórico
+          </summary>
+          <div className="space-y-4 pb-3">
+            <div>
+              <h3 className="font-medium">Comentários operacionais</h3>
+              <p className="text-xs text-muted-foreground">
+                Registre contexto, bloqueios e próximos passos sem sair da atividade.
+              </p>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <h4 className="text-sm font-medium">Comentários recentes</h4>
             <div className="space-y-2">
-              {(commentsQuery.data?.data ?? []).map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-md border border-border bg-background p-3 text-sm"
+              <Label htmlFor="activity-comment">Novo comentário</Label>
+              <Textarea
+                id="activity-comment"
+                rows={3}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Ex.: aguardando validação do time X"
+              />
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => addCommentMutation.mutate()}
+                  disabled={!comment.trim() || addCommentMutation.isPending}
                 >
-                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                    <span>{item.author_name ?? item.author_email ?? "Sistema"}</span>
-                    <span>{new Date(item.created_at).toLocaleString()}</span>
-                  </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p>
-                </div>
-              ))}
-              {(commentsQuery.data?.data ?? []).length === 0 && (
-                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
-                  Nenhum comentário ainda.
-                </div>
-              )}
+                  {addCommentMutation.isPending ? "Salvando..." : "Adicionar comentário"}
+                </Button>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <h4 className="text-sm font-medium">Histórico operacional</h4>
             <div className="space-y-2">
-              {(historyQuery.data?.data ?? []).map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-md border border-border bg-background p-3 text-sm"
-                >
-                  <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
-                    <span>{item.summary}</span>
-                    <span>{new Date(item.created_at).toLocaleString()}</span>
+              <h4 className="text-sm font-medium">Comentários recentes</h4>
+              <div className="space-y-2">
+                {(commentsQuery.data?.data ?? []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-md border border-border bg-background p-3 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                      <span>{item.author_name ?? item.author_email ?? "Sistema"}</span>
+                      <span>{new Date(item.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p>
                   </div>
-                  <p className="mt-2 text-sm">{item.details ? item.details : item.event_type}</p>
-                </div>
-              ))}
-              {(historyQuery.data?.data ?? []).length === 0 && (
-                <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
-                  Nenhuma mudança registrada ainda.
-                </div>
-              )}
+                ))}
+                {(commentsQuery.data?.data ?? []).length === 0 && (
+                  <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                    Nenhum comentário ainda.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium">Histórico operacional</h4>
+              <div className="space-y-2">
+                {(historyQuery.data?.data ?? []).map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-md border border-border bg-background p-3 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+                      <span>{item.summary}</span>
+                      <span>{new Date(item.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="mt-2 text-sm">{item.details ? item.details : item.event_type}</p>
+                  </div>
+                ))}
+                {(historyQuery.data?.data ?? []).length === 0 && (
+                  <div className="rounded-md border border-dashed border-border px-3 py-4 text-sm text-muted-foreground">
+                    Nenhuma mudança registrada ainda.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
         </details>
       )}
 
       <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar atividade"}

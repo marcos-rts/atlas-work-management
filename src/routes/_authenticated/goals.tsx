@@ -301,7 +301,13 @@ function GoalCard({
           {goal.activity_name && <div>Atividade: {goal.activity_name}</div>}
         </div>
         <div className="flex justify-end gap-1">
-          <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={`Editar meta ${goal.name}`} onClick={onEdit}>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            aria-label={`Editar meta ${goal.name}`}
+            onClick={onEdit}
+          >
             <Pencil className="h-3.5 w-3.5" />
           </Button>
           <ConfirmAction
@@ -445,47 +451,49 @@ function GoalForm({
         </Select>
       </div>
       <details className="rounded-md border px-3">
-        <summary className="cursor-pointer py-3 text-sm font-medium">Vincular a projeto ou atividade</summary>
-      <div className="grid gap-3 pb-3 sm:grid-cols-2">
-        <div>
-          <Label>Projeto</Label>
-          <Select
-            value={form.project_id || "none"}
-            onValueChange={(value) => set("project_id", value === "none" ? "" : value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Nenhum" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Nenhum</SelectItem>
-              {projects.map((project) => (
-                <SelectItem key={project.id} value={project.id}>
-                  {project.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <summary className="cursor-pointer py-3 text-sm font-medium">
+          Vincular a projeto ou atividade
+        </summary>
+        <div className="grid gap-3 pb-3 sm:grid-cols-2">
+          <div>
+            <Label>Projeto</Label>
+            <Select
+              value={form.project_id || "none"}
+              onValueChange={(value) => set("project_id", value === "none" ? "" : value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Nenhum" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhum</SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Atividade</Label>
+            <Select
+              value={form.activity_id || "none"}
+              onValueChange={(value) => set("activity_id", value === "none" ? "" : value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Nenhuma" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhuma</SelectItem>
+                {activities.map((activity) => (
+                  <SelectItem key={activity.id} value={activity.id}>
+                    {activity.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div>
-          <Label>Atividade</Label>
-          <Select
-            value={form.activity_id || "none"}
-            onValueChange={(value) => set("activity_id", value === "none" ? "" : value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Nenhuma" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Nenhuma</SelectItem>
-              {activities.map((activity) => (
-                <SelectItem key={activity.id} value={activity.id}>
-                  {activity.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
       </details>
       <details className="rounded-md border px-3">
         <summary className="cursor-pointer py-3 text-sm font-medium">Observações</summary>
@@ -499,7 +507,9 @@ function GoalForm({
       </details>
       <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading}>
           {loading ? "Salvando..." : "Salvar meta"}

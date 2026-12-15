@@ -109,10 +109,16 @@ function Dashboard() {
             <p className="text-sm text-muted-foreground">O que precisa da sua atenção hoje.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/activities" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link
+              to="/activities"
+              className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Abrir atividades
             </Link>
-            <Link to="/projects" className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link
+              to="/projects"
+              className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Ver projetos
             </Link>
           </div>
@@ -128,159 +134,162 @@ function Dashboard() {
         <Stat icon={FolderKanban} label="Projetos ativos" value={activeProjects} />
       </div>
 
-      <ChartCard title={`Precisa de atenção${operational.length ? ` (${operational.length})` : ""}`}>
-          <div className="space-y-3">
-            {operational.map((item) => (
-              <div key={item.id} className="rounded-lg border border-border bg-background p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-medium">{item.name}</div>
-                    <div className="mt-1 text-sm text-muted-foreground">
-                      {item.action || item.reason}
-                    </div>
+      <ChartCard
+        title={`Precisa de atenção${operational.length ? ` (${operational.length})` : ""}`}
+      >
+        <div className="space-y-3">
+          {operational.map((item) => (
+            <div key={item.id} className="rounded-lg border border-border bg-background p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-medium">{item.name}</div>
+                  <div className="mt-1 text-sm text-muted-foreground">
+                    {item.action || item.reason}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      className={`border-0 text-[10px] ${
-                        item.severity === "high"
-                          ? "bg-destructive/10 text-destructive"
-                          : item.severity === "medium"
-                            ? "bg-warning/20 text-warning-foreground"
-                            : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {item.severity === "high"
-                        ? "Urgente"
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    className={`border-0 text-[10px] ${
+                      item.severity === "high"
+                        ? "bg-destructive/10 text-destructive"
                         : item.severity === "medium"
-                          ? "Atenção"
-                          : "Normal"}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{labelOf(ACTIVITY_STATUSES, item.status)}</span>
-                  <span>Prioridade {labelOf(PRIORITIES, item.priority)}</span>
-                  {item.due_at && <span>Prazo {new Date(item.due_at).toLocaleDateString()}</span>}
+                          ? "bg-warning/20 text-warning-foreground"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {item.severity === "high"
+                      ? "Urgente"
+                      : item.severity === "medium"
+                        ? "Atenção"
+                        : "Normal"}
+                  </Badge>
                 </div>
               </div>
-            ))}
-            {operational.length === 0 && (
-              <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                {attentionLoading
-                  ? "Carregando atividades…"
-                  : "Tudo em dia. Nenhuma atividade precisa de atenção agora."}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>{labelOf(ACTIVITY_STATUSES, item.status)}</span>
+                <span>Prioridade {labelOf(PRIORITIES, item.priority)}</span>
+                {item.due_at && <span>Prazo {new Date(item.due_at).toLocaleDateString()}</span>}
               </div>
-            )}
-          </div>
+            </div>
+          ))}
+          {operational.length === 0 && (
+            <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+              {attentionLoading
+                ? "Carregando atividades…"
+                : "Tudo em dia. Nenhuma atividade precisa de atenção agora."}
+            </div>
+          )}
+        </div>
       </ChartCard>
 
       <details className="group rounded-lg border bg-card">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium hover:bg-muted/40">
-          Ver gráficos e tendências <span className="float-right text-muted-foreground group-open:rotate-180">⌄</span>
+          Ver gráficos e tendências{" "}
+          <span className="float-right text-muted-foreground group-open:rotate-180">⌄</span>
         </summary>
-      <div className="grid gap-4 border-t p-4 md:grid-cols-2">
-        <ChartCard title="Atividades por status">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={byStatus}>
-              <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
-              <XAxis
-                dataKey="name"
-                tick={{ fontSize: 11, fill: "currentColor" }}
-                className="text-muted-foreground"
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: "currentColor" }}
-                className="text-muted-foreground"
-                allowDecimals={false}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--color-popover)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 8,
-                }}
-              />
-              <Bar dataKey="value" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+        <div className="grid gap-4 border-t p-4 md:grid-cols-2">
+          <ChartCard title="Atividades por status">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={byStatus}>
+                <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "currentColor" }}
+                  className="text-muted-foreground"
+                />
+                <YAxis
+                  tick={{ fontSize: 11, fill: "currentColor" }}
+                  className="text-muted-foreground"
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 8,
+                  }}
+                />
+                <Bar dataKey="value" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
 
-        <ChartCard title="Atividades por prioridade">
-          <ResponsiveContainer width="100%" height={260}>
-            <PieChart>
-              <Pie
-                data={byPriority}
-                dataKey="value"
-                nameKey="name"
-                outerRadius={90}
-                innerRadius={50}
-              >
-                {byPriority.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  background: "var(--color-popover)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 8,
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
+          <ChartCard title="Atividades por prioridade">
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart>
+                <Pie
+                  data={byPriority}
+                  dataKey="value"
+                  nameKey="name"
+                  outerRadius={90}
+                  innerRadius={50}
+                >
+                  {byPriority.map((_, i) => (
+                    <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 8,
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </ChartCard>
 
-        <ChartCard title="Atividades por categoria">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={byCategory} layout="vertical">
-              <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
-              <XAxis
-                type="number"
-                tick={{ fontSize: 11, fill: "currentColor" }}
-                allowDecimals={false}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                tick={{ fontSize: 11, fill: "currentColor" }}
-                width={120}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--color-popover)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 8,
-                }}
-              />
-              <Bar dataKey="value" fill="var(--color-chart-3)" radius={[0, 4, 4, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
+          <ChartCard title="Atividades por categoria">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={byCategory} layout="vertical">
+                <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 11, fill: "currentColor" }}
+                  allowDecimals={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "currentColor" }}
+                  width={120}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 8,
+                  }}
+                />
+                <Bar dataKey="value" fill="var(--color-chart-3)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
 
-        <ChartCard title="Evolução mensal - concluídas">
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart data={monthlyData}>
-              <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} />
-              <YAxis tick={{ fontSize: 11, fill: "currentColor" }} allowDecimals={false} />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--color-popover)",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: 8,
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="value"
-                stroke="var(--color-chart-1)"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
+          <ChartCard title="Evolução mensal - concluídas">
+            <ResponsiveContainer width="100%" height={260}>
+              <LineChart data={monthlyData}>
+                <CartesianGrid stroke="hsl(0 0% 100% / 0.05)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} />
+                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{
+                    background: "var(--color-popover)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: 8,
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="value"
+                  stroke="var(--color-chart-1)"
+                  strokeWidth={2}
+                  dot={{ r: 3 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        </div>
       </details>
     </div>
   );

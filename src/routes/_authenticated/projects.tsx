@@ -36,16 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  Search,
-  Filter,
-  Users,
-  Tag,
-  CalendarDays,
-} from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Filter, Users, Tag, CalendarDays } from "lucide-react";
 import { PROJECT_STATUSES, labelOf } from "@/lib/constants";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
@@ -200,7 +191,9 @@ function ProjectsPage() {
             <DialogHeader>
               <DialogTitle>{editing ? "Editar projeto" : "Novo projeto"}</DialogTitle>
               <DialogDescription>
-                {editing ? "Atualize as informações do projeto." : "Informe o nome e os dados principais para começar."}
+                {editing
+                  ? "Atualize as informações do projeto."
+                  : "Informe o nome e os dados principais para começar."}
               </DialogDescription>
             </DialogHeader>
             <ProjectForm
@@ -454,111 +447,115 @@ function ProjectForm({
         </div>
       </div>
       <details className="rounded-md border px-3">
-        <summary className="cursor-pointer py-3 text-sm font-medium">Mais opções do projeto</summary>
+        <summary className="cursor-pointer py-3 text-sm font-medium">
+          Mais opções do projeto
+        </summary>
         <div className="space-y-3 pb-3">
-      <div>
-        <Label>Projeto pai</Label>
-        <Select
-          value={form.parent_id || "none"}
-          onValueChange={(v) => setForm({ ...form, parent_id: v === "none" ? "" : v })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">- Nenhum -</SelectItem>
-            {projects
-              .filter((p) => p.id !== initial?.id)
-              .map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2 rounded-lg border border-border p-3">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.has_github}
-            onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
-          />
-          <span>Vínculo GitHub</span>
-        </label>
-        {form.has_github && (
-          <div className="space-y-2">
-            <Input
-              placeholder="URL do repositório"
-              value={form.github_repo_url}
-              onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
-            />
-            <Input
-              placeholder="Colaboradores do projeto, separados por vírgula"
-              value={form.github_collaborators}
-              onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+          <div>
+            <Label>Projeto pai</Label>
+            <Select
+              value={form.parent_id || "none"}
+              onValueChange={(v) => setForm({ ...form, parent_id: v === "none" ? "" : v })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">- Nenhum -</SelectItem>
+                {projects
+                  .filter((p) => p.id !== initial?.id)
+                  .map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.has_github}
+                onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
+              />
+              <span>Vínculo GitHub</span>
+            </label>
+            {form.has_github && (
+              <div className="space-y-2">
+                <Input
+                  placeholder="URL do repositório"
+                  value={form.github_repo_url}
+                  onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+                />
+                <Input
+                  placeholder="Colaboradores do projeto, separados por vírgula"
+                  value={form.github_collaborators}
+                  onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <Label>Início</Label>
+              <Input
+                type="date"
+                value={form.start_date}
+                onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Fim previsto</Label>
+              <Input
+                type="date"
+                value={form.end_date_planned}
+                onChange={(e) => setForm({ ...form, end_date_planned: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Fim real</Label>
+              <Input
+                type="date"
+                value={form.end_date_actual}
+                onChange={(e) => setForm({ ...form, end_date_actual: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label>Tags</Label>
+              <Input
+                placeholder="produto, roadmap, cliente"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Compartilhar com</Label>
+              <UserSharePicker
+                users={users}
+                selected={form.shared_with}
+                onChange={(shared_with) => setForm({ ...form, shared_with })}
+              />
+            </div>
+          </div>
+          <div>
+            <Label>Observações</Label>
+            <Textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
           </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div>
-          <Label>Início</Label>
-          <Input
-            type="date"
-            value={form.start_date}
-            onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Fim previsto</Label>
-          <Input
-            type="date"
-            value={form.end_date_planned}
-            onChange={(e) => setForm({ ...form, end_date_planned: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Fim real</Label>
-          <Input
-            type="date"
-            value={form.end_date_actual}
-            onChange={(e) => setForm({ ...form, end_date_actual: e.target.value })}
-          />
-        </div>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <Label>Tags</Label>
-          <Input
-            placeholder="produto, roadmap, cliente"
-            value={form.tags}
-            onChange={(e) => setForm({ ...form, tags: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Compartilhar com</Label>
-          <UserSharePicker
-            users={users}
-            selected={form.shared_with}
-            onChange={(shared_with) => setForm({ ...form, shared_with })}
-          />
-        </div>
-      </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea
-          rows={2}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-      </div>
         </div>
       </details>
       <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
         <DialogClose asChild>
-          <Button type="button" variant="outline">Cancelar</Button>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
         </DialogClose>
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar"}
