@@ -14,5 +14,8 @@ export async function saveDatabaseConfig(input: {
   user: string;
   password: string;
 }) {
-  return api.post<{ saved: boolean; database: string }>("/api/setup/database", input);
+  return api.post<{ saved: boolean; database: string; schemaReady: boolean }>(
+    "/api/setup/database",
+    input,
+  );
 }
