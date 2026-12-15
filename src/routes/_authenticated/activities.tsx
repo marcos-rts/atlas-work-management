@@ -12,6 +12,7 @@ import {
   listActivityHistory,
   addActivityComment,
   type Activity,
+  type ActivityInput,
   type Project,
   type DirectoryUser,
   listUsers,
@@ -128,7 +129,7 @@ function ActivitiesPage() {
 
   const { data: activities = [] } = useQuery({
     queryKey: ["activities"],
-    queryFn: listActivities,
+    queryFn: () => listActivities(),
   });
 
   const { data: projects = [] } = useQuery({
@@ -235,26 +236,15 @@ function ActivitiesPage() {
   };
 
   const upsert = useMutation({
-    mutationFn: async (form: ActivityFormValues) => {
-      const payload = {
-        ...form,
-        project_id: form.project_id || null,
-        requester_id: form.requester_id || null,
-        assignee_id: form.assignee_id || null,
-        tags: form.tags || [],
-        start_at: form.start_at || null,
-        due_at: form.due_at || null,
-        completed_at: form.completed_at || null,
-        estimated_hours: form.estimated_hours === "" ? null : Number(form.estimated_hours),
-        spent_hours: form.spent_hours === "" ? null : Number(form.spent_hours),
-      };
-      if (payload.status === "concluida" && !payload.completed_at) {
-        payload.completed_at = new Date().toISOString();
+    mutationFn: async (payload: ActivityInput) => {
+      const normalizedPayload = { ...payload };
+      if (normalizedPayload.status === "concluida" && !normalizedPayload.completed_at) {
+        normalizedPayload.completed_at = new Date().toISOString();
       }
       if (editing) {
-        await updateActivity(editing.id, payload);
+        await updateActivity(editing.id, normalizedPayload);
       } else {
-        await createActivity(payload);
+        await createActivity(normalizedPayload);
       }
     },
     onSuccess: () => {
@@ -273,6 +263,10 @@ function ActivitiesPage() {
       await updateActivity(id, {
         ...current,
         status,
+        has_github: current.has_github ?? false,
+        github_collaborators: current.github_collaborators ?? [],
+        tags: current.tags ?? [],
+        shared_with: current.shared_with ?? [],
         completed_at:
           status === "concluida"
             ? current.completed_at || new Date().toISOString()
@@ -330,6 +324,7 @@ function ActivitiesPage() {
               requesters={requesters}
               categories={categories}
               activityTypes={activityTypes}
+              users={users}
               onSubmit={(v) => upsert.mutate(v)}
               loading={upsert.isPending}
             />
@@ -806,7 +801,7 @@ function ActivityForm({
   categories: CatalogItem[];
   activityTypes: CatalogItem[];
   users: DirectoryUser[];
-  onSubmit: (v: ActivityFormValues) => void;
+  onSubmit: (v: ActivityInput) => void;
   loading: boolean;
 }) {
   const qc = useQueryClient();
