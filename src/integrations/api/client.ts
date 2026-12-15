@@ -9,6 +9,26 @@ type ApiErrorPayload = {
 const DEFAULT_API_BASE_URL = "/api";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/$/, "");
 
+function getCsrfToken() {
+  if (typeof document === "undefined") return undefined;
+  const prefix = "atlas_csrf=";
+  const value = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return value ? decodeURIComponent(value.slice(prefix.length)) : undefined;
+}
+
+function buildRequestHeaders(method: string, hasBody: boolean) {
+  const headers: Record<string, string> = {};
+  if (hasBody) headers["content-type"] = "application/json";
+  const csrfToken = getCsrfToken();
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase()) && csrfToken) {
+    headers["x-atlas-csrf"] = csrfToken;
+  }
+  return Object.keys(headers).length ? headers : undefined;
+}
+
 export class ApiError extends Error {
   status: number;
   payload: ApiErrorPayload | null;
@@ -82,11 +102,12 @@ export async function requestJson<T>(
 ): Promise<T> {
   let response: Response;
   try {
+    const method = options.method ?? (options.body !== undefined ? "POST" : "GET");
     response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? (options.body ? "POST" : "GET"),
+      method,
       credentials: "include",
-      headers: options.body ? { "content-type": "application/json" } : undefined,
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      headers: buildRequestHeaders(method, options.body !== undefined),
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch (error) {
     throw normalizeNetworkError(error);
@@ -112,11 +133,12 @@ export async function requestVoid(
 ) {
   let response: Response;
   try {
+    const method = options.method ?? "POST";
     response = await fetch(buildUrl(path, options.query), {
-      method: options.method ?? "POST",
+      method,
       credentials: "include",
-      headers: options.body ? { "content-type": "application/json" } : undefined,
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      headers: buildRequestHeaders(method, options.body !== undefined),
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch (error) {
     throw normalizeNetworkError(error);
@@ -130,11 +152,31 @@ export async function requestVoid(
   }
 }
 
+export async function getAllPages<T>(
+  path: string,
+  query: Record<string, string | number | boolean | null | undefined> = {},
+) {
+  const limit = 100;
+  const rows: T[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await requestJson<{ data: T[]; total: number }>(path, {
+      method: "GET",
+      query: { ...query, limit, offset },
+    });
+    rows.push(...page.data);
+    offset += page.data.length;
+    if (page.data.length < limit || offset >= page.total) return rows;
+  }
+}
+
 export const api = {
   baseUrl: API_BASE_URL,
   get: <T>(path: string, query?: Record<string, string | number | boolean | null | undefined>) =>
     requestJson<T>(path, { method: "GET", query }),
   post: <T>(path: string, body?: unknown) => requestJson<T>(path, { method: "POST", body }),
   patch: <T>(path: string, body?: unknown) => requestJson<T>(path, { method: "PATCH", body }),
+  put: <T>(path: string, body?: unknown) => requestJson<T>(path, { method: "PUT", body }),
   del: (path: string) => requestVoid(path, { method: "DELETE" }),
 };

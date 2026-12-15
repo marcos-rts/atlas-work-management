@@ -1,0 +1,15 @@
+.git
+.github
+node_modules
+dist
+backend/dist
+.output
+.tanstack
+.nitro
+.vinxi
+.env
+.env.*
+backend/.env
+*.log
+coverage
+playwright-report

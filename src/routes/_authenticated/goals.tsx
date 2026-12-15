@@ -18,6 +18,7 @@ import {
   type Project,
 } from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,7 +27,9 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -81,7 +84,10 @@ function GoalsPage() {
     queryFn: getGoalsDashboard,
   });
   const { data: projects = [] } = useQuery({ queryKey: ["projects"], queryFn: listProjects });
-  const { data: activities = [] } = useQuery({ queryKey: ["activities"], queryFn: listActivities });
+  const { data: activities = [] } = useQuery({
+    queryKey: ["activities"],
+    queryFn: () => listActivities(),
+  });
   const upsert = useMutation({
     mutationFn: async (payload: GoalInput) => {
       const linkedPayload = { ...payload, owner_id: payload.owner_id ?? user?.id ?? null };
@@ -128,11 +134,15 @@ function GoalsPage() {
               Nova meta
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Editar meta" : "Nova meta"}</DialogTitle>
+              <DialogDescription>
+                Defina o que precisa ser alcançado, quanto e até quando.
+              </DialogDescription>
             </DialogHeader>
             <GoalForm
+              key={editing?.id ?? "new"}
               initial={editing}
               projects={projects}
               activities={activities}
@@ -188,7 +198,7 @@ function GoalsPage() {
                 setOpen(true);
               }}
               onDelete={() => {
-                if (confirm("Excluir meta?")) remove.mutate(goal.id);
+                remove.mutate(goal.id);
               }}
             />
           ))}
@@ -291,17 +301,30 @@ function GoalCard({
           {goal.activity_name && <div>Atividade: {goal.activity_name}</div>}
         </div>
         <div className="flex justify-end gap-1">
-          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={onEdit}>
-            <Pencil className="h-3.5 w-3.5" />
-          </Button>
           <Button
             size="icon"
             variant="ghost"
-            className="h-7 w-7 text-destructive"
-            onClick={onDelete}
+            className="h-7 w-7"
+            aria-label={`Editar meta ${goal.name}`}
+            onClick={onEdit}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Pencil className="h-3.5 w-3.5" />
           </Button>
+          <ConfirmAction
+            title={`Excluir “${goal.name}”?`}
+            description="A meta será removida permanentemente. Essa ação não pode ser desfeita."
+            onConfirm={onDelete}
+            trigger={
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-destructive"
+                aria-label={`Excluir meta ${goal.name}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            }
+          />
         </div>
       </CardContent>
     </Card>
@@ -427,53 +450,71 @@ function GoalForm({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <Label>Projeto</Label>
-          <Select
-            value={form.project_id || "none"}
-            onValueChange={(value) => set("project_id", value === "none" ? "" : value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Nenhum" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Nenhum</SelectItem>
-              {projects.map((project) => (
-                <SelectItem key={project.id} value={project.id}>
-                  {project.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">
+          Vincular a projeto ou atividade
+        </summary>
+        <div className="grid gap-3 pb-3 sm:grid-cols-2">
+          <div>
+            <Label>Projeto</Label>
+            <Select
+              value={form.project_id || "none"}
+              onValueChange={(value) => set("project_id", value === "none" ? "" : value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Nenhum" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhum</SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <Label>Atividade</Label>
+            <Select
+              value={form.activity_id || "none"}
+              onValueChange={(value) => set("activity_id", value === "none" ? "" : value)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Nenhuma" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhuma</SelectItem>
+                {activities.map((activity) => (
+                  <SelectItem key={activity.id} value={activity.id}>
+                    {activity.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div>
-          <Label>Atividade</Label>
-          <Select
-            value={form.activity_id || "none"}
-            onValueChange={(value) => set("activity_id", value === "none" ? "" : value)}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Nenhuma" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Nenhuma</SelectItem>
-              {activities.map((activity) => (
-                <SelectItem key={activity.id} value={activity.id}>
-                  {activity.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      </details>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Observações</summary>
+        <div className="pb-3">
+          <Textarea
+            value={form.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            aria-label="Observações"
+          />
         </div>
+      </details>
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
+        </DialogClose>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Salvando..." : "Salvar meta"}
+        </Button>
       </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} />
-      </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Salvando..." : "Salvar meta"}
-      </Button>
     </form>
   );
 }

@@ -1,73 +1,108 @@
-# Release com standard-version
+# Versões e releases
 
-## Objetivo
+O Atlas usa [standard-version](https://github.com/conventional-changelog/standard-version) para atualizar a versão SemVer, gerar `CHANGELOG.md`, criar o commit de release e criar uma tag Git `vX.Y.Z`. O processo é local: ele **não envia** commits nem tags ao GitHub.
 
-Padronizar versionamento semântico e geração automática de changelog.
+## Qual tipo escolher
 
-## Pré-requisitos
+| Tipo | Quando usar | Exemplo |
+|---|---|---|
+| `patch` | Correção compatível, sem mudança de uso. | `0.2.3` → `0.2.4` |
+| `minor` | Funcionalidade nova compatível. | `0.2.3` → `0.3.0` |
+| `major` | Mudança incompatível ou que exige ajuste de configuração/API. | `0.2.3` → `1.0.0` |
+| `alpha`, `beta`, `rc` | Prévia ainda em validação. | `0.2.4-beta.0` |
 
-- O repositório precisa ter um campo `version` no `package.json`.
-- O histórico de commits fica melhor quando segue Conventional Commits.
-- O release deve ser executado a partir da raiz do projeto.
+O projeto já possui tags até `v0.2.3`; não execute o bootstrap de primeiro release neste histórico.
 
-## Scripts
+## Antes de gerar a versão
 
-- `npm run release` ou `bun run release`
-- `npm run release:bootstrap` para o primeiro release, quando ainda não existe tag
-- `npm run release:dry` para simular sem alterar arquivos
-- `npm run commitlint -- --from origin/main` para validar o histórico antes do release
+1. Finalize e faça commit de todo o trabalho que deve entrar no release.
+2. Use mensagens [Conventional Commits](https://www.conventionalcommits.org/), por exemplo:
 
-## Commit guiado
+   ```text
+   fix(auth): corrige renovação da sessão
+   feat(journal): adiciona busca de notas
+   feat(api)!: exige o novo formato de configuração
+   ```
 
-- `npm run commit` abre o `standard-commit` e força a mensagem em formato Conventional Commits.
-- O `commit-msg` hook via `yorkie` bloqueia mensagens fora do padrão.
-- Isso ajuda o `standard-version` a gerar um changelog limpo e previsível.
+   O `!` ou uma seção `BREAKING CHANGE:` no corpo identifica uma alteração incompatível para o bump automático.
+3. Verifique o histórico e a prévia antes de alterar a versão:
 
-## Fluxo recomendado
+   ```sh
+   npm run commitlint -- --from origin/main
+   npm run release:dry
+   ```
 
-1. Escrever commits no padrão Conventional Commits.
-2. Rodar `npm run commitlint -- --from origin/main` para validar a história de commits.
-3. Rodar `npm run release:dry` para validar o changelog.
-4. Rodar `npm run release` para gerar:
-- nova versão em `package.json`
-- entrada em `CHANGELOG.md`
-- commit de release
-- tag Git `vX.Y.Z`
+   Para simular um tipo explícito, os argumentos podem ser passados ao script:
 
-## Bootstrap inicial
+   ```sh
+   npm run release:dry -- --release-as major
+   npm run release:dry -- --prerelease rc
+   ```
 
-Como este projeto começou sem versionamento semântico explícito, o primeiro release deve usar:
+## Gerar um release estável
 
-```bash
-npm run release:bootstrap
+Use o bump automático com base nos commits desde a tag anterior:
+
+```sh
+npm run release
 ```
 
-Isso cria a base inicial de changelog e tag sem exigir uma tag anterior.
+Ou escolha o nível manualmente:
 
-## Convenção de commits
+```sh
+npm run release:patch
+npm run release:minor
+npm run release:major
+```
 
-Exemplos úteis:
+Os atalhos manuais prevalecem sobre o tipo sugerido pelos commits. Por exemplo, `release:minor` gera uma versão minor mesmo se os commits só tiverem `fix:`.
 
-- `feat(auth): adiciona login local`
-- `fix(api): corrige validação de atividades`
-- `docs(release): atualiza changelog`
-- `refactor(front): troca client do Supabase`
+## Pré-lançamentos
 
-## Problemas comuns
+Os atalhos abaixo criam pré-lançamentos beta para patch, minor ou major:
 
-### `standard-version` reclama de versão ausente
-- Corrigir adicionando `version` no `package.json`.
+```sh
+npm run release:prepatch
+npm run release:preminor
+npm run release:premajor
+```
 
-### `npm run commit` não abre o fluxo guiado
-- Confirme que `standard-commit` está instalado e que `prepare` executou `yorkie`.
-- Se o hook não existir, rode `npm install` de novo para reinstalar os hooks.
+Para a prévia do próximo patch, os identificadores `alpha`, `beta` e `rc` também têm comandos próprios:
 
-### Changelog vazio
-- O histórico não está em Conventional Commits.
-- Novos commits devem seguir a convenção para o changelog ficar útil.
+```sh
+npm run release:alpha
+npm run release:beta
+npm run release:rc
+```
 
-### Tag inexistente
-- Use `bun run release:bootstrap` na primeira execução.
+Também há o comando geral `npm run release:pre`, equivalente à próxima prévia beta de patch. O padrão de sequência é `0.2.4-beta.0`, `0.2.4-beta.1` e assim por diante. O `standard-version` aceita combinar `--release-as` e `--prerelease` para controlar ambos.
 
-### Alterações locais não desejadas
-- Garanta que o worktree esteja limpo antes do release.
+Para promover uma versão já validada a estável, confira a prévia e informe a versão final explicitamente:
+
+```sh
+npm run release:dry -- --release-as 0.3.0
+npm run release -- --release-as 0.3.0
+```
+
+Troque `0.3.0` pela versão que está promovendo.
+
+## Publicar commit e tag
+
+Depois de revisar `package.json`, `package-lock.json` e `CHANGELOG.md`, envie o commit e a tag criada:
+
+```sh
+git push origin SUA_BRANCH --follow-tags
+```
+
+Não use `--follow-tags` antes de revisar o changelog e o bump.
+
+## Comandos de apoio
+
+- `npm run release:dry`: simula o próximo bump automático sem editar ou commitar arquivos.
+- `npm run release:dry -- --release-as minor`: simula um minor manual.
+- `npm run release:dry -- --prerelease beta`: simula uma prévia.
+- `npm run release:bootstrap`: somente para iniciar um histórico novo que ainda não tenha tag; ele cria a tag sem bump inicial.
+- `npm run commit`: abre o formulário guiado para montar commits no padrão do projeto.
+- `npm run commitlint -- --from origin/main`: valida commits entre a base e o estado atual.
+
+Se a branch principal não se chama `main`, substitua `origin/main` pela referência correta.

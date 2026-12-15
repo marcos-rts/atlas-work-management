@@ -43,7 +43,9 @@ async function startServer() {
   };
 }
 
-async function withServer<T>(run: (context: Awaited<ReturnType<typeof startServer>>) => Promise<T>) {
+async function withServer<T>(
+  run: (context: Awaited<ReturnType<typeof startServer>>) => Promise<T>,
+) {
   const context = await startServer();
   try {
     return await run(context);
@@ -138,7 +140,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "secret123",
+      password: "secret123-test",
       full_name: "Tester Atlas",
     }),
   });
@@ -155,7 +157,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "wrong123",
+      password: "wrong123-test",
     }),
   });
   assert.equal(loginFailure.status, 401);
@@ -165,7 +167,7 @@ async function registerAndLogin(baseUrl: string) {
     headers: authHeaders(),
     body: JSON.stringify({
       email: "tester@atlas.test",
-      password: "secret123",
+      password: "secret123-test",
     }),
   });
 
@@ -186,6 +188,23 @@ describe("backend integration", () => {
 
   it("covers auth register, login, me and logout", async () => {
     await withServer(async ({ baseUrl }) => {
+      const setupStatusResponse = await fetch(`${baseUrl}/api/setup/status`);
+      assert.deepEqual(await jsonResponse(setupStatusResponse), { required: true });
+
+      const rejectedSetupResponse = await fetch(`${baseUrl}/api/setup/database`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          token: "0".repeat(64),
+          host: "localhost",
+          port: 3306,
+          database: "atlas",
+          user: "atlas",
+          password: "unused",
+        }),
+      });
+      assert.equal(rejectedSetupResponse.status, 403);
+
       const { registerCookie, loginCookie } = await registerAndLogin(baseUrl);
 
       const meResponse = await fetch(`${baseUrl}/api/auth/me`, {
@@ -213,35 +232,49 @@ describe("backend integration", () => {
     await withServer(async ({ baseUrl }) => {
       await registerAndLogin(baseUrl);
 
-      const requestResponse = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test" }),
-      });
+      let resetUrl = "";
+      const originalInfo = console.info;
+      console.info = (...args: unknown[]) => {
+        const message = String(args[0] ?? "");
+        if (message.includes("Development password reset link:")) {
+          resetUrl = message.slice(message.indexOf("http://"));
+        }
+      };
+      let requestResponse: Response;
+      try {
+        requestResponse = await fetch(`${baseUrl}/api/auth/password-reset/request`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({ email: "tester@atlas.test" }),
+        });
+      } finally {
+        console.info = originalInfo;
+      }
       assert.equal(requestResponse.status, 202);
       const requestBody = await jsonResponse(requestResponse);
       assert.equal(requestBody.requested, true);
-      assert.ok(requestBody.reset_token);
-      assert.ok(requestBody.reset_url);
+      assert.deepEqual(requestBody, { requested: true });
+      const resetToken = new URL(resetUrl).hash.slice(1).replace(/^token=/, "");
+      assert.equal(resetToken.length, 64);
 
       const confirmResponse = await fetch(`${baseUrl}/api/auth/password-reset/confirm`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ token: requestBody.reset_token, password: "newsecret123" }),
+        body: JSON.stringify({ token: resetToken, password: "new-secret-123" }),
       });
       assert.equal(confirmResponse.status, 204);
 
       const oldLogin = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test", password: "secret123" }),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "secret123-test" }),
       });
       assert.equal(oldLogin.status, 401);
 
       const newLogin = await fetch(`${baseUrl}/api/auth/login`, {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ email: "tester@atlas.test", password: "newsecret123" }),
+        body: JSON.stringify({ email: "tester@atlas.test", password: "new-secret-123" }),
       });
       assert.equal(newLogin.status, 200);
     });
@@ -260,22 +293,44 @@ describe("backend integration", () => {
       const projectBody = await jsonResponse(createProject);
       assert.ok(projectBody.id);
 
+      const createSubproject = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(
+          createProjectPayload({ name: "Subprojeto Atlas", parent_id: projectBody.id }),
+        ),
+      });
+      assert.equal(createSubproject.status, 201);
+      const subprojectBody = await jsonResponse(createSubproject);
+
       const listProjects = await fetch(`${baseUrl}/api/projects`, {
         headers: { cookie: loginCookie },
       });
       assert.equal(listProjects.status, 200);
       const projectsBody = await jsonResponse(listProjects);
-      assert.equal(projectsBody.total, 1);
-      assert.equal(projectsBody.data[0].name, "Projeto Atlas");
+      assert.equal(projectsBody.total, 2);
+      assert.equal(
+        projectsBody.data.find((project: { id: string }) => project.id === subprojectBody.id)
+          .parent_id,
+        projectBody.id,
+      );
+
+      const secondProjectPage = await fetch(`${baseUrl}/api/projects?limit=1&offset=1`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(secondProjectPage.status, 200);
+      assert.equal((await jsonResponse(secondProjectPage)).data.length, 1);
 
       const updateProject = await fetch(`${baseUrl}/api/projects/${projectBody.id}`, {
         method: "PATCH",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createProjectPayload({
-          name: "Projeto Atlas v2",
-          status: "em_andamento",
-          end_date_actual: "2026-06-30",
-        })),
+        body: JSON.stringify(
+          createProjectPayload({
+            name: "Projeto Atlas v2",
+            status: "em_andamento",
+            end_date_actual: "2026-06-30",
+          }),
+        ),
       });
       assert.equal(updateProject.status, 200);
 
@@ -284,6 +339,12 @@ describe("backend integration", () => {
         headers: { cookie: loginCookie },
       });
       assert.equal(deleteProject.status, 204);
+
+      const deleteSubproject = await fetch(`${baseUrl}/api/projects/${subprojectBody.id}`, {
+        method: "DELETE",
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(deleteSubproject.status, 204);
 
       const requesterCreate = await fetch(`${baseUrl}/api/requesters`, {
         method: "POST",
@@ -337,16 +398,18 @@ describe("backend integration", () => {
       const firstActivityResponse = await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Validar publicação",
-          status: "backlog",
-          priority: "alta",
-          urgency: "alta",
-          impact: "alto",
-          due_at: "2026-06-10T10:00",
-          project_id: projectBody.id,
-          requester_id: requesterBody.id,
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Validar publicação",
+            status: "backlog",
+            priority: "alta",
+            urgency: "alta",
+            impact: "alto",
+            due_at: "2026-06-10T10:00",
+            project_id: projectBody.id,
+            requester_id: requesterBody.id,
+          }),
+        ),
       });
       assert.equal(firstActivityResponse.status, 201);
       const firstActivity = await jsonResponse(firstActivityResponse);
@@ -354,31 +417,39 @@ describe("backend integration", () => {
       const secondActivityResponse = await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Revisar faturamento",
-          status: "em_desenvolvimento",
-          priority: "baixa",
-          urgency: "baixa",
-          impact: "baixo",
-          project_id: projectBody.id,
-          requester_id: requesterBody.id,
-          due_at: "2026-06-30T10:00",
-          tags: ["financeiro"],
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Revisar faturamento",
+            status: "em_desenvolvimento",
+            priority: "baixa",
+            urgency: "baixa",
+            impact: "baixo",
+            project_id: projectBody.id,
+            requester_id: requesterBody.id,
+            due_at: "2026-06-30T10:00",
+            tags: ["financeiro"],
+          }),
+        ),
       });
       assert.equal(secondActivityResponse.status, 201);
       const secondActivity = await jsonResponse(secondActivityResponse);
 
-      const filteredByProject = await fetch(`${baseUrl}/api/activities?project_id=${projectBody.id}`, {
-        headers: { cookie: loginCookie },
-      });
+      const filteredByProject = await fetch(
+        `${baseUrl}/api/activities?project_id=${projectBody.id}`,
+        {
+          headers: { cookie: loginCookie },
+        },
+      );
       assert.equal(filteredByProject.status, 200);
       const projectActivities = await jsonResponse(filteredByProject);
       assert.equal(projectActivities.total, 2);
 
-      const filteredByStatus = await fetch(`${baseUrl}/api/activities?status=backlog&priority=alta&requester_id=${requesterBody.id}`, {
-        headers: { cookie: loginCookie },
-      });
+      const filteredByStatus = await fetch(
+        `${baseUrl}/api/activities?status=backlog&priority=alta&requester_id=${requesterBody.id}`,
+        {
+          headers: { cookie: loginCookie },
+        },
+      );
       assert.equal(filteredByStatus.status, 200);
       const filteredBody = await jsonResponse(filteredByStatus);
       assert.equal(filteredBody.total, 1);
@@ -397,17 +468,19 @@ describe("backend integration", () => {
       const updateResponse = await fetch(`${baseUrl}/api/activities/${firstActivity.id}`, {
         method: "PATCH",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Validar publicação",
-          status: "concluida",
-          completed_at: "2026-06-21T15:30",
-          priority: "critica",
-          urgency: "critica",
-          impact: "critico",
-          project_id: projectBody.id,
-          requester_id: requesterBody.id,
-          tags: ["atlas", "done"],
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Validar publicação",
+            status: "concluida",
+            completed_at: "2026-06-21T15:30",
+            priority: "critica",
+            urgency: "critica",
+            impact: "critico",
+            project_id: projectBody.id,
+            requester_id: requesterBody.id,
+            tags: ["atlas", "done"],
+          }),
+        ),
       });
       assert.equal(updateResponse.status, 200);
 
@@ -434,11 +507,13 @@ describe("backend integration", () => {
       const activityResponse = await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          status: "bloqueada",
-          due_at: "2026-06-01T10:00",
-          project_id: project.id,
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            status: "bloqueada",
+            due_at: "2026-06-01T10:00",
+            project_id: project.id,
+          }),
+        ),
       });
       const activity = await jsonResponse(activityResponse);
 
@@ -484,51 +559,61 @@ describe("backend integration", () => {
       const openProjectResponse = await fetch(`${baseUrl}/api/projects`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createProjectPayload({ name: "Projeto aberto", status: "em_andamento" })),
+        body: JSON.stringify(
+          createProjectPayload({ name: "Projeto aberto", status: "em_andamento" }),
+        ),
       });
       const openProject = await jsonResponse(openProjectResponse);
 
       const closedProjectResponse = await fetch(`${baseUrl}/api/projects`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createProjectPayload({ name: "Projeto fechado", status: "concluido" })),
+        body: JSON.stringify(
+          createProjectPayload({ name: "Projeto fechado", status: "concluido" }),
+        ),
       });
       await jsonResponse(closedProjectResponse);
 
       await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Atividade aberta",
-          status: "backlog",
-          due_at: "2026-06-10T10:00",
-          project_id: openProject.id,
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Atividade aberta",
+            status: "backlog",
+            due_at: "2026-06-10T10:00",
+            project_id: openProject.id,
+          }),
+        ),
       });
 
       await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Atividade em andamento",
-          status: "em_desenvolvimento",
-          due_at: "2026-06-30T10:00",
-          project_id: openProject.id,
-          priority: "alta",
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Atividade em andamento",
+            status: "em_desenvolvimento",
+            due_at: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
+            project_id: openProject.id,
+            priority: "alta",
+          }),
+        ),
       });
 
       await fetch(`${baseUrl}/api/activities`, {
         method: "POST",
         headers: authHeaders(loginCookie),
-        body: JSON.stringify(createActivityPayload({
-          name: "Atividade concluída",
-          status: "concluida",
-          due_at: "2026-06-01T10:00",
-          completed_at: "2026-06-02T10:00",
-          project_id: openProject.id,
-          priority: "critica",
-        })),
+        body: JSON.stringify(
+          createActivityPayload({
+            name: "Atividade concluída",
+            status: "concluida",
+            due_at: "2026-06-01T10:00",
+            completed_at: "2026-06-02T10:00",
+            project_id: openProject.id,
+            priority: "critica",
+          }),
+        ),
       });
 
       const healthResponse = await fetch(`${baseUrl}/api/health`);

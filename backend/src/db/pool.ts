@@ -1,10 +1,18 @@
 import mysql from "mysql2/promise";
-import { env } from "../config/env.js";
+import { env, setDatabaseUrl } from "../config/env.js";
 
 type PoolLike = Pick<mysql.Pool, "query" | "execute" | "getConnection">;
 
 let pool: mysql.Pool | null = null;
 let testPoolOverride: PoolLike | null = null;
+
+export function configureDatabase(databaseUrl: string) {
+  if (pool) {
+    void pool.end();
+    pool = null;
+  }
+  setDatabaseUrl(databaseUrl);
+}
 
 export function setPoolOverride(next: PoolLike | null) {
   testPoolOverride = next;

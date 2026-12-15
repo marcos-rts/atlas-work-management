@@ -15,6 +15,7 @@ import {
 import {
   createActivityComment,
   createActivityEvent,
+  canAccessActivity,
   listActivityComments,
   listActivityEvents,
   listOperationalAttention,
@@ -32,7 +33,8 @@ activitiesRouter.get("/attention", async (req, res) => {
 
   const auth = (req as AuthenticatedRequest).auth;
   if (!auth) return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
-  const result = await listOperationalAttention(pool, auth.userId, auth.email, 8);
+  const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  const result = await listOperationalAttention(pool, auth.userId, auth.email, 8, canManageAll);
   return res.json(result);
 });
 
@@ -45,7 +47,8 @@ activitiesRouter.get("/", async (req, res) => {
   const query = listActivitiesQuerySchema.parse(req.query);
   const auth = (req as AuthenticatedRequest).auth;
   if (!auth) return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
-  const result = await listActivities(pool, query, auth.userId, auth.email);
+  const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  const result = await listActivities(pool, query, auth.userId, auth.email, canManageAll);
   return res.json(result);
 });
 
@@ -53,6 +56,19 @@ activitiesRouter.get("/:id/comments", async (req, res) => {
   const pool = getPool();
   if (!pool) {
     return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const auth = (req as AuthenticatedRequest).auth!;
+  if (
+    !(await canAccessActivity(
+      pool,
+      req.params.id,
+      auth.userId,
+      auth.email,
+      auth.roles.includes("admin") || auth.roles.includes("gestor"),
+    ))
+  ) {
+    return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
 
   const result = await listActivityComments(pool, req.params.id);
@@ -63,6 +79,19 @@ activitiesRouter.get("/:id/history", async (req, res) => {
   const pool = getPool();
   if (!pool) {
     return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
+  }
+
+  const auth = (req as AuthenticatedRequest).auth!;
+  if (
+    !(await canAccessActivity(
+      pool,
+      req.params.id,
+      auth.userId,
+      auth.email,
+      auth.roles.includes("admin") || auth.roles.includes("gestor"),
+    ))
+  ) {
+    return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
 
   const result = await listActivityEvents(pool, req.params.id);
@@ -79,6 +108,18 @@ activitiesRouter.post("/:id/comments", async (req, res) => {
   const auth = (req as AuthenticatedRequest).auth;
   if (!auth) {
     return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
+  }
+
+  if (
+    !(await canAccessActivity(
+      pool,
+      req.params.id,
+      auth.userId,
+      auth.email,
+      auth.roles.includes("admin") || auth.roles.includes("gestor"),
+    ))
+  ) {
+    return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
 
   const id = await createActivityComment(pool, {
@@ -126,20 +167,21 @@ activitiesRouter.patch("/:id", async (req, res) => {
   }
 
   const payload = activityBaseSchema.parse(req.body);
+  const auth = (req as AuthenticatedRequest).auth!;
   const updated = await updateActivity(
     pool,
     req.params.id,
     payload,
-    (req as AuthenticatedRequest).auth!.userId,
+    auth.userId,
+    auth.roles.includes("admin") || auth.roles.includes("gestor"),
   );
   if (!updated) {
     return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
   }
 
-  const auth = (req as AuthenticatedRequest).auth;
   await createActivityEvent(pool, {
     activityId: req.params.id,
-    actorId: auth?.userId ?? null,
+    actorId: auth.userId,
     eventType: "updated",
     summary: "Atividade atualizada",
     details: JSON.stringify({
@@ -163,6 +205,8 @@ activitiesRouter.delete("/:id", async (req, res) => {
     pool,
     req.params.id,
     (req as AuthenticatedRequest).auth!.userId,
+    (req as AuthenticatedRequest).auth!.roles.includes("admin") ||
+      (req as AuthenticatedRequest).auth!.roles.includes("gestor"),
   );
   if (!removed) {
     return res.status(404).json({ error: { message: "Activity not found", status: 404 } });

@@ -1,24 +1,48 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "atlas-work-management",
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25",
+    "npm": ">=11.21.3 <12"
+  },
+  "packageManager": "npm@11.21.3",
   "scripts": {
+    "dev": "vite dev",
     "frontend:dev": "vite dev",
     "frontend:build": "vite build",
     "frontend:build:dev": "vite build --mode development",
     "frontend:preview": "vite preview",
+    "frontend:typecheck": "tsc --noEmit -p tsconfig.json",
+    "backend:typecheck": "tsc --noEmit -p backend/tsconfig.json",
+    "typecheck": "npm run frontend:typecheck && npm run backend:typecheck",
     "lint": "eslint .",
+    "build": "npm run frontend:build && npm run backend:build",
+    "start": "node .output/server/index.mjs",
     "release": "standard-version",
+    "release:patch": "standard-version --release-as patch",
+    "release:minor": "standard-version --release-as minor",
+    "release:major": "standard-version --release-as major",
+    "release:pre": "standard-version --prerelease beta",
+    "release:alpha": "standard-version --prerelease alpha",
+    "release:beta": "standard-version --prerelease beta",
+    "release:rc": "standard-version --prerelease rc",
+    "release:prepatch": "standard-version --release-as patch --prerelease beta",
+    "release:preminor": "standard-version --release-as minor --prerelease beta",
+    "release:premajor": "standard-version --release-as major --prerelease beta",
     "format": "prettier --write .",
     "release:bootstrap": "standard-version --first-release",
     "release:dry": "standard-version --dry-run",
+    "release:dry:patch": "standard-version --release-as patch --dry-run",
+    "release:dry:minor": "standard-version --release-as minor --dry-run",
+    "release:dry:major": "standard-version --release-as major --dry-run",
     "commit": "standard-commit",
     "commitlint": "standard-commitlint",
     "backend:dev": "tsx watch backend/src/index.ts",
     "backend:build": "tsc -p backend/tsconfig.json",
     "backend:start": "node backend/dist/index.js",
-    "test:integration": "NODE_ENV=test node --test --import tsx backend/tests/integration.test.ts",
+    "test:integration": "node --import ./backend/tests/set-test-env.js --test --test-concurrency=1 --import tsx backend/tests/integration.test.ts",
     "test": "npm run test:integration"
   },
   "dependencies": {
@@ -86,7 +110,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "^2.3.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
@@ -113,8 +136,13 @@
     "vite": "^7.3.1",
     "yorkie": "^2.0.0"
   },
-  "version": "0.2.3",
+  "version": "1.0.2",
   "gitHooks": {
     "commit-msg": "standard-commithook"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.27.7": true
   }
 }

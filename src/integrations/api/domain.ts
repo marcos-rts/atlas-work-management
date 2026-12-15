@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, getAllPages } from "./client";
 
 export type Project = {
   id: string;
@@ -139,11 +139,6 @@ export type OperationalAttentionSummary = {
   aging: number;
 };
 
-type ListResponse<T> = {
-  data: T[];
-  total: number;
-};
-
 export type DirectoryUser = {
   id: string;
   email: string;
@@ -233,7 +228,7 @@ export async function listActivityHistory(activityId: string) {
 }
 
 export async function listProjects() {
-  return (await api.get<ListResponse<Project>>("/api/projects", { limit: 100, offset: 0 })).data;
+  return getAllPages<Project>("/api/projects");
 }
 
 export async function createProject(payload: ProjectInput) {
@@ -249,8 +244,7 @@ export async function deleteProject(id: string) {
 }
 
 export async function listRequesters() {
-  return (await api.get<ListResponse<Requester>>("/api/requesters", { limit: 100, offset: 0 }))
-    .data;
+  return getAllPages<Requester>("/api/requesters");
 }
 
 export async function createRequester(payload: RequesterInput) {
@@ -276,13 +270,7 @@ export type ActivityListFilters = {
 };
 
 export async function listActivities(filters: ActivityListFilters = {}) {
-  return (
-    await api.get<ListResponse<Activity>>("/api/activities", {
-      limit: 100,
-      offset: 0,
-      ...filters,
-    })
-  ).data;
+  return getAllPages<Activity>("/api/activities", filters);
 }
 
 export async function createActivity(payload: ActivityInput) {

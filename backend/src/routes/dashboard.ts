@@ -15,6 +15,7 @@ dashboardRouter.get("/summary", async (req, res) => {
 
   const auth = (req as AuthenticatedRequest).auth;
   if (!auth) return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
-  const summary = await getDashboardSummary(pool, auth.userId, auth.email);
+  const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  const summary = await getDashboardSummary(pool, auth.userId, auth.email, canManageAll);
   return res.json(summary);
 });

@@ -35,7 +35,7 @@ O produto já possui cadastro de atividades, projetos, solicitantes, score de pr
 
 - Reescrever o backend do zero.
 - Trocar o banco ou a stack principal.
-- Reintroduzir Supabase/Lovable no caminho crítico.
+- Substituir a autenticação e a autorização próprias do Atlas.
 - Expandir integrações avançadas além do necessário para a 1.0.
 
 ## Critérios de Aceite

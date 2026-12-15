@@ -12,7 +12,7 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
 });
 
-const passwordSchema = z.string().min(6, "Senha deve ter ao menos 6 caracteres").max(72);
+const passwordSchema = z.string().min(12, "Use ao menos 12 caracteres").max(72);
 
 function ResetPassword() {
   const navigate = useNavigate();
@@ -20,8 +20,9 @@ function ResetPassword() {
   const [token, setToken] = useState("");
 
   useEffect(() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
     const search = new URLSearchParams(window.location.search);
-    const nextToken = search.get("token") ?? "";
+    const nextToken = fragment.get("token") ?? search.get("token") ?? "";
     setToken(nextToken);
   }, []);
 
@@ -58,19 +59,31 @@ function ResetPassword() {
       >
         <h1 className="font-display text-xl font-semibold">Redefinir senha</h1>
         <p className="text-sm text-muted-foreground">
-          Informe o token recebido e a nova senha para concluir a redefinição.
+          Use o link enviado por e-mail e informe uma nova senha com pelo menos 12 caracteres.
         </p>
         <div className="space-y-2">
           <Label htmlFor="token">Token</Label>
-          <Input id="token" name="token" value={token} onChange={(e) => setToken(e.target.value)} required />
+          <Input
+            id="token"
+            name="token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Nova senha</Label>
-          <Input id="password" name="password" type="password" required minLength={6} />
+          <Input id="password" name="password" type="password" required minLength={12} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password_confirmation">Confirmar senha</Label>
-          <Input id="password_confirmation" name="password_confirmation" type="password" required minLength={6} />
+          <Input
+            id="password_confirmation"
+            name="password_confirmation"
+            type="password"
+            required
+            minLength={12}
+          />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Salvando..." : "Atualizar senha"}

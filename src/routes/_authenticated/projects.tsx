@@ -8,17 +8,21 @@ import {
   deleteProject,
   listUsers,
   type Project,
+  type ProjectInput,
   type DirectoryUser,
 } from "@/integrations/api/domain";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -32,17 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  Search,
-  Filter,
-  Users,
-  Tag,
-  FolderKanban,
-  CalendarDays,
-} from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Filter, Users, Tag, CalendarDays } from "lucide-react";
 import { PROJECT_STATUSES, labelOf } from "@/lib/constants";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
@@ -122,13 +116,12 @@ function ProjectsPage() {
   });
 
   const upsert = useMutation({
-    mutationFn: async (form: ProjectFormValues) => {
+    mutationFn: async (form: ProjectInput) => {
       const payload = {
         ...form,
         owner_id: form.owner_id || user?.id || null,
         has_github: Boolean(form.has_github),
         github_repo_url: form.has_github ? form.github_repo_url || null : null,
-        github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
         shared_with: form.shared_with,
       };
       if (editing) {
@@ -172,10 +165,14 @@ function ProjectsPage() {
     });
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">Projetos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie projetos e subprojetos.</p>
+          <p className="text-sm text-muted-foreground">
+            {isLoading
+              ? "Carregando projetos…"
+              : `${projects.length} ${projects.length === 1 ? "projeto" : "projetos"}`}
+          </p>
         </div>
         <Dialog
           open={open}
@@ -190,9 +187,14 @@ function ProjectsPage() {
               Novo projeto
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? "Editar projeto" : "Novo projeto"}</DialogTitle>
+              <DialogDescription>
+                {editing
+                  ? "Atualize as informações do projeto."
+                  : "Informe o nome e os dados principais para começar."}
+              </DialogDescription>
             </DialogHeader>
             <ProjectForm
               key={editing?.id ?? "new"}
@@ -207,46 +209,14 @@ function ProjectsPage() {
         </Dialog>
       </div>
 
-      <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card">
-        <CardContent className="p-5">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
-                <FolderKanban className="h-4 w-4" /> Central de projetos
-              </div>
-              <h2 className="font-display text-xl font-semibold">Tudo que move seu trabalho</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {projects.length} projetos - organize por status, tags e pessoas.
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">
-                  {projects.filter((p) => p.status === "em_andamento").length}
-                </div>
-                <div className="text-[10px] text-muted-foreground">Em andamento</div>
-              </div>
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">
-                  {projects.filter((p) => p.status === "concluido").length}
-                </div>
-                <div className="text-[10px] text-muted-foreground">Concluídos</div>
-              </div>
-              <div className="rounded-lg bg-background/40 px-4 py-2">
-                <div className="text-lg font-semibold">{allTags.length}</div>
-                <div className="text-[10px] text-muted-foreground">Tags</div>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
       <Card className="border-border/70">
         <CardContent className="flex flex-wrap items-center gap-2 p-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Buscar projetos, tipos ou tags..."
+              placeholder="Buscar projeto..."
+              aria-label="Buscar projetos"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -286,7 +256,27 @@ function ProjectsPage() {
       ) : projects.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            Nenhum projeto ainda. Crie o primeiro.
+            <p className="font-medium text-foreground">Nenhum projeto ainda</p>
+            <p className="mt-1">Crie um projeto para reunir atividades e acompanhar entregas.</p>
+          </CardContent>
+        </Card>
+      ) : visibleProjects.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <p className="font-medium">Nenhum projeto encontrado</p>
+            <p className="mt-1 text-sm text-muted-foreground">Tente mudar a busca ou os filtros.</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+                setTagFilter("all");
+              }}
+            >
+              Limpar filtros
+            </Button>
           </CardContent>
         </Card>
       ) : (
@@ -349,6 +339,7 @@ function ProjectsPage() {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar projeto ${p.name}`}
                     onClick={() => {
                       setEditing(p);
                       setOpen(true);
@@ -356,16 +347,21 @@ function ProjectsPage() {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm("Excluir projeto?")) del.mutate(p.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${p.name}”?`}
+                    description="O projeto será removido permanentemente. Essa ação não pode ser desfeita."
+                    onConfirm={() => del.mutate(p.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir projeto ${p.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -388,7 +384,7 @@ function ProjectForm({
   ownerId: string | null;
   projects: Project[];
   users: DirectoryUser[];
-  onSubmit: (v: ProjectFormValues) => void;
+  onSubmit: (v: ProjectInput) => void;
   loading: boolean;
 }) {
   const [form, setForm] = useState(() => createProjectFormValues(initial, ownerId));
@@ -404,6 +400,7 @@ function ProjectForm({
           start_date: form.start_date || null,
           end_date_planned: form.end_date_planned || null,
           end_date_actual: form.end_date_actual || null,
+          github_collaborators: form.has_github ? parseList(form.github_collaborators) : [],
           tags: parseList(form.tags),
         });
       }}
@@ -425,7 +422,7 @@ function ProjectForm({
           onChange={(e) => setForm({ ...form, description: e.target.value })}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>Tipo</Label>
           <Input
@@ -449,105 +446,117 @@ function ProjectForm({
           </Select>
         </div>
       </div>
-      <div>
-        <Label>Projeto pai</Label>
-        <Select
-          value={form.parent_id || "none"}
-          onValueChange={(v) => setForm({ ...form, parent_id: v === "none" ? "" : v })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">- Nenhum -</SelectItem>
-            {projects
-              .filter((p) => p.id !== initial?.id)
-              .map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2 rounded-lg border border-border p-3">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.has_github}
-            onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
-          />
-          <span>Vínculo GitHub</span>
-        </label>
-        {form.has_github && (
-          <div className="space-y-2">
-            <Input
-              placeholder="URL do repositório"
-              value={form.github_repo_url}
-              onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
-            />
-            <Input
-              placeholder="Colaboradores do projeto, separados por vírgula"
-              value={form.github_collaborators}
-              onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">
+          Mais opções do projeto
+        </summary>
+        <div className="space-y-3 pb-3">
+          <div>
+            <Label>Projeto pai</Label>
+            <Select
+              value={form.parent_id || "none"}
+              onValueChange={(v) => setForm({ ...form, parent_id: v === "none" ? "" : v })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">- Nenhum -</SelectItem>
+                {projects
+                  .filter((p) => p.id !== initial?.id)
+                  .map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.has_github}
+                onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
+              />
+              <span>Vínculo GitHub</span>
+            </label>
+            {form.has_github && (
+              <div className="space-y-2">
+                <Input
+                  placeholder="URL do repositório"
+                  value={form.github_repo_url}
+                  onChange={(e) => setForm({ ...form, github_repo_url: e.target.value })}
+                />
+                <Input
+                  placeholder="Colaboradores do projeto, separados por vírgula"
+                  value={form.github_collaborators}
+                  onChange={(e) => setForm({ ...form, github_collaborators: e.target.value })}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <Label>Início</Label>
+              <Input
+                type="date"
+                value={form.start_date}
+                onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Fim previsto</Label>
+              <Input
+                type="date"
+                value={form.end_date_planned}
+                onChange={(e) => setForm({ ...form, end_date_planned: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Fim real</Label>
+              <Input
+                type="date"
+                value={form.end_date_actual}
+                onChange={(e) => setForm({ ...form, end_date_actual: e.target.value })}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <Label>Tags</Label>
+              <Input
+                placeholder="produto, roadmap, cliente"
+                value={form.tags}
+                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label>Compartilhar com</Label>
+              <UserSharePicker
+                users={users}
+                selected={form.shared_with}
+                onChange={(shared_with) => setForm({ ...form, shared_with })}
+              />
+            </div>
+          </div>
+          <div>
+            <Label>Observações</Label>
+            <Textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
           </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        <div>
-          <Label>Início</Label>
-          <Input
-            type="date"
-            value={form.start_date}
-            onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-          />
         </div>
-        <div>
-          <Label>Fim previsto</Label>
-          <Input
-            type="date"
-            value={form.end_date_planned}
-            onChange={(e) => setForm({ ...form, end_date_planned: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Fim real</Label>
-          <Input
-            type="date"
-            value={form.end_date_actual}
-            onChange={(e) => setForm({ ...form, end_date_actual: e.target.value })}
-          />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label>Tags</Label>
-          <Input
-            placeholder="produto, roadmap, cliente"
-            value={form.tags}
-            onChange={(e) => setForm({ ...form, tags: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Compartilhar com</Label>
-          <UserSharePicker
-            users={users}
-            selected={form.shared_with}
-            onChange={(shared_with) => setForm({ ...form, shared_with })}
-          />
-        </div>
-      </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea
-          rows={2}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-      </div>
-      <DialogFooter>
+      </details>
+      <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
+        </DialogClose>
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar"}
         </Button>

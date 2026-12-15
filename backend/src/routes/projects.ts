@@ -17,7 +17,8 @@ projectsRouter.get("/", async (req, res) => {
   const query = listProjectsQuerySchema.parse(req.query);
   const auth = (req as AuthenticatedRequest).auth;
   if (!auth) return res.status(401).json({ error: { message: "Unauthorized", status: 401 } });
-  const result = await listProjects(pool, query, auth.userId, auth.email);
+  const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  const result = await listProjects(pool, query, auth.userId, auth.email, canManageAll);
   return res.json(result);
 });
 
@@ -40,11 +41,13 @@ projectsRouter.patch("/:id", async (req, res) => {
   }
 
   const payload = projectBaseSchema.parse(req.body);
+  const auth = (req as AuthenticatedRequest).auth!;
   const updated = await updateProject(
     pool,
     req.params.id,
     payload,
-    (req as AuthenticatedRequest).auth!.userId,
+    auth.userId,
+    auth.roles.includes("admin") || auth.roles.includes("gestor"),
   );
   if (!updated) {
     return res.status(404).json({ error: { message: "Project not found", status: 404 } });
@@ -58,10 +61,12 @@ projectsRouter.delete("/:id", async (req, res) => {
     return res.status(503).json({ error: { message: "Database not configured", status: 503 } });
   }
 
+  const auth = (req as AuthenticatedRequest).auth!;
   const removed = await deleteProject(
     pool,
     req.params.id,
-    (req as AuthenticatedRequest).auth!.userId,
+    auth.userId,
+    auth.roles.includes("admin") || auth.roles.includes("gestor"),
   );
   if (!removed) {
     return res.status(404).json({ error: { message: "Project not found", status: 404 } });

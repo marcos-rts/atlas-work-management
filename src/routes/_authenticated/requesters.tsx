@@ -9,13 +9,16 @@ import {
   type Requester,
 } from "@/integrations/api/domain";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -106,8 +109,14 @@ function RequestersPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? "Editar" : "Novo"} solicitante</DialogTitle>
+              <DialogDescription>
+                {editing
+                  ? "Atualize os dados de contato."
+                  : "Cadastre a pessoa que solicita as atividades."}
+              </DialogDescription>
             </DialogHeader>
             <RequesterForm
+              key={editing?.id ?? "new"}
               initial={editing ?? undefined}
               onSubmit={(v) => upsert.mutate(v)}
               loading={upsert.isPending}
@@ -130,6 +139,7 @@ function RequestersPage() {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar solicitante ${r.name}`}
                     onClick={() => {
                       setEditing(r);
                       setOpen(true);
@@ -137,16 +147,21 @@ function RequestersPage() {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm("Excluir?")) del.mutate(r.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${r.name}”?`}
+                    description="O solicitante será removido permanentemente. Essa ação não pode ser desfeita."
+                    onConfirm={() => del.mutate(r.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir solicitante ${r.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </div>
               {r.email && (
@@ -208,7 +223,7 @@ function RequesterForm({
           onChange={(e) => setForm({ ...form, name: e.target.value })}
         />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <Label>E-mail</Label>
           <Input
@@ -226,15 +241,23 @@ function RequesterForm({
         <Label>Área</Label>
         <Input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
       </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea
-          rows={2}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-      </div>
-      <DialogFooter>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Observações</summary>
+        <div className="pb-3">
+          <Textarea
+            rows={2}
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            aria-label="Observações"
+          />
+        </div>
+      </details>
+      <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
+        </DialogClose>
         <Button type="submit" disabled={loading}>
           Salvar
         </Button>

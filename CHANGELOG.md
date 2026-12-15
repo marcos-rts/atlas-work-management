@@ -2,6 +2,144 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [1.0.2](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.1...v1.0.2) (2026-12-15)
+
+
+### Refatoração
+
+* melhorar a lógica de salvamento de notas no JournalPage ([8192ceb](https://github.com/marcos-rts/atlas-work-management/commit/8192ceb477ccfe9dc7d2dfedfac88cc91e7b4861))
+
+### [1.0.1](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.0...v1.0.1) (2026-12-15)
+
+
+### Refatoração
+
+*  UI components for consistency and readability ([9aa915f](https://github.com/marcos-rts/atlas-work-management/commit/9aa915f6bc20d50968d3288b53fb4bd22310c767))
+* melhorar a formatação e a legibilidade do código em personal.ts ([fdd4a92](https://github.com/marcos-rts/atlas-work-management/commit/fdd4a9207391994f8ead2c50e536be15e6bdc0d9))
+* melhorar a legibilidade do código em confirm-action.tsx ([14e8826](https://github.com/marcos-rts/atlas-work-management/commit/14e8826cb780c7dbbc6aeb094b8f8664c8380346))
+
+## [1.0.0](https://github.com/marcos-rts/atlas-work-management/compare/v0.2.3...v1.0.0) (2026-12-15)
+
+
+### Correções
+
+* **prettier:** adicionar configuração de endOfLine ao arquivo .prettierrc ([6d52ab1](https://github.com/marcos-rts/atlas-work-management/commit/6d52ab17ff7155f828bffad129ae5bde8435b9bc))
+* **vite:** corrigir configuração de proxy para preservar o cabeçalho Host do navegador ([2b0ee61](https://github.com/marcos-rts/atlas-work-management/commit/2b0ee61009ebd0b03a6ae91c97a32bd08e2f3f8f))
+
+
+### Refatoração
+
+* **catalogs:** tornar a função de mutação de salvamento assíncrona ([e024b45](https://github.com/marcos-rts/atlas-work-management/commit/e024b45f9ddbbaa71d808a7f1e30f2b01d5f64c7))
+* **dashboard:** melhorar a legibilidade e a estrutura do código ([ce9b006](https://github.com/marcos-rts/atlas-work-management/commit/ce9b006cbbb8ffa98b6067c42c5d0df77e25182a))
+* **docs:** ajustar exemplo de commit para cliente da API ([8801e80](https://github.com/marcos-rts/atlas-work-management/commit/8801e80a84e5161694e663b3451ad6ccc97eba64))
+* **goals:** melhorar a estrutura da consulta de atividades ([c2027b2](https://github.com/marcos-rts/atlas-work-management/commit/c2027b2f4d8f285ef9b4381d9017366a7be2aaa2))
+* reorganizar configuração do Vite para melhor legibilidade e manutenção ([8e16a69](https://github.com/marcos-rts/atlas-work-management/commit/8e16a69bed3303e008fe474c8b62c3b10f3432c0))
+
+
+### Manutenção
+
+* [@lovable](https://github.com/lovable).dev/vite-tanstack-config from devDependencies in package.json ([7d22342](https://github.com/marcos-rts/atlas-work-management/commit/7d22342252c7647f9f6fe80c4fe3532b0b4095c9))
+* adicionar configuração de CI com etapas para lint, typecheck e build ([5a3015e](https://github.com/marcos-rts/atlas-work-management/commit/5a3015ec9cb34a69984d496d7cf8cd9bea71d821))
+* bunfig.toml configuration file and its contents ([bb9837a](https://github.com/marcos-rts/atlas-work-management/commit/bb9837a01726c22ac86b9ea1d858037a634bec11))
+* **docs:** atualizar escopo de recuperação de senha e atenção operacional ([e22d5de](https://github.com/marcos-rts/atlas-work-management/commit/e22d5de7f49241f3a8e89c9c29940105368b87ed))
+* **docs:** remover documento obsoleto sobre migração para Express + MySQL ([03605ca](https://github.com/marcos-rts/atlas-work-management/commit/03605ca3a774d97fef9a2f7537c10f960ba0acf3))
+* remover arquivo de configuração do Supabase ([68123e7](https://github.com/marcos-rts/atlas-work-management/commit/68123e74e183afdd8843b6d1db814bb5e1397d94))
+* remover arquivo project.json obsoleto ([90a0c23](https://github.com/marcos-rts/atlas-work-management/commit/90a0c2370315fed139c559963489137032fc8fa6))
+* remover configuração de servidor obsoleta ([3f7a634](https://github.com/marcos-rts/atlas-work-management/commit/3f7a6347a55e89e1c811f43582f0538b7479a822))
+* remover entradas obsoletas do Wrangler e Cloudflare do .gitignore ([a1ab362](https://github.com/marcos-rts/atlas-work-management/commit/a1ab362d4b908066c32ebb9d2b513ab23405928d))
+* remover exemplo de função de servidor obsoleto ([f1d575d](https://github.com/marcos-rts/atlas-work-management/commit/f1d575dcd7211be707a3a2327121882e21375dfe))
+* remover migrações obsoletas do banco de dados ([043a1fa](https://github.com/marcos-rts/atlas-work-management/commit/043a1fa98c51b629bd978328e98f3a211975a91a))
+
+
+### Funcionalidades
+
+* **activities:** refatorar lógica de upsert e normalizar payload de atividades ([0263895](https://github.com/marcos-rts/atlas-work-management/commit/026389522d4d3a7d4a759d9473e9d27052dc3880))
+* add GitHub integration and personal journal features ([45b96c3](https://github.com/marcos-rts/atlas-work-management/commit/45b96c363f378d3b4a009fe2773382121aec400c))
+* adicionar arquivo de exemplo de configuração para ambiente de produção ([8c94f29](https://github.com/marcos-rts/atlas-work-management/commit/8c94f29a09547f9c7eabe921bd8d768d43be5626))
+* adicionar arquivos de configuração do ambiente de produção ao .gitignore ([30fbe9e](https://github.com/marcos-rts/atlas-work-management/commit/30fbe9e2bc45921ecdb0ecb083611bead335cc83))
+* adicionar arquivos Docker e configuração do Compose para serviços de API e Web ([5d8c0b2](https://github.com/marcos-rts/atlas-work-management/commit/5d8c0b2436a3e7ca8ff593e49fc917c1ef5bfbbc))
+* adicionar componente de confirmação de ação ([cc87c49](https://github.com/marcos-rts/atlas-work-management/commit/cc87c49015136fcf4ac95e5c615732c0770d4dcb))
+* adicionar configuração do Caddy para gerenciamento de proxy reverso ([72b79ab](https://github.com/marcos-rts/atlas-work-management/commit/72b79ab16c76e440dac65cf01713a3697b742ec0))
+* adicionar configuração do Caddy para gerenciamento de proxy reverso ([175cb01](https://github.com/marcos-rts/atlas-work-management/commit/175cb01989845c7cc53dc7acfc4ef7efd273f915))
+* adicionar configuração do PM2 para gerenciamento de aplicações Atlas ([09f1ef6](https://github.com/marcos-rts/atlas-work-management/commit/09f1ef65fe7a5b45438c15b86b7a8da7de038115))
+* adicionar confirmação de ação para exclusão em várias páginas ([24c3876](https://github.com/marcos-rts/atlas-work-management/commit/24c38760fb2fa85243bdd56b83cee5121aa6beae))
+* adicionar ícones para Diário pessoal e GitHub no menu de navegação ([b9e87d3](https://github.com/marcos-rts/atlas-work-management/commit/b9e87d3922e48abeecaf6c3c35d50d821a4f5766))
+* adicionar integração com notas pessoais e conexão com GitHub ([c69e66e](https://github.com/marcos-rts/atlas-work-management/commit/c69e66eaa3d6eb2bfe5aa5071cae246c0dacb2bd))
+* adicionar plugin Nitro ao arquivo de configuração do Vite ([c57f04d](https://github.com/marcos-rts/atlas-work-management/commit/c57f04d1493e50c24a50ea7a545c1cebf57ab046))
+* adicionar rotas para gerenciamento de notas pessoais e integração com GitHub ([db2f495](https://github.com/marcos-rts/atlas-work-management/commit/db2f495521ce3b9d5713290c1f7c38f7ff0439b2))
+* adicionar rotas para o diário e integração com GitHub ([fcd52d9](https://github.com/marcos-rts/atlas-work-management/commit/fcd52d9a1e23dacce3e8c80a6050ffd4daadfbea))
+* adicionar scripts de desenvolvimento e inicialização ao package.json ([766fc0f](https://github.com/marcos-rts/atlas-work-management/commit/766fc0fc31d997cc36dea6b9688aa5d448064049))
+* adicionar suporte a variáveis de ambiente do GitHub na configuração ([93e5475](https://github.com/marcos-rts/atlas-work-management/commit/93e547570750cee444b8e320ee74fcce6cc09e34))
+* adicionar tabelas para gerenciamento de notas pessoais e conexões do GitHub ([fd2a11a](https://github.com/marcos-rts/atlas-work-management/commit/fd2a11aaafe0b5d25d9bea4cc33ae4b293f845bf))
+* **api:** adicionar campo schemaReady na resposta da configuração do banco de dados ([f47e98f](https://github.com/marcos-rts/atlas-work-management/commit/f47e98ff021dbd475a3794911df92707847efe60))
+* **api:** adicionar função getAllPages para paginar resultados de requisições ([88221d6](https://github.com/marcos-rts/atlas-work-management/commit/88221d6d4b98661b079957f7248a094bdadcf963))
+* aprimorar o conteúdo do diálogo com layout flexível e rolagem ([afeddc5](https://github.com/marcos-rts/atlas-work-management/commit/afeddc5a4b3c046874ee043dd2a5ec21f7f5207c))
+* atualizar nome do projeto para atlas-work-management e adicionar scripts de versionamento ([0b40368](https://github.com/marcos-rts/atlas-work-management/commit/0b4036869af78c31f805f97b10527e43c69fb249))
+* atualizar README.md para refletir mudanças na descrição e funcionalidades do Atlas ([b92d2c4](https://github.com/marcos-rts/atlas-work-management/commit/b92d2c49d0dbac3d3dddf6eb105cb7df8eb12e2c))
+* atualizar rótulos de status de atividade para português ([6582eef](https://github.com/marcos-rts/atlas-work-management/commit/6582eefde97ecccdaa6cdaf879616d19d6723aca))
+* **audit:** atualizar relatórios de auditoria e inventário de arquivos ([298177d](https://github.com/marcos-rts/atlas-work-management/commit/298177d5fc804c7614773ec8df5d426bdaaa70ab))
+* **auth:** adicionar fluxo de criação de administrador inicial e aprimorar validações de formulário ([d0e227f](https://github.com/marcos-rts/atlas-work-management/commit/d0e227fb6365e6ec7b9f2f96302619e9649325d2))
+* **auth:** adicionar funções para gerenciamento de usuários e configuração de email ([fd726d3](https://github.com/marcos-rts/atlas-work-management/commit/fd726d36c3994b17ddae40de2dcb8b7eba63a2bb))
+* **auth:** aprimorar middleware de autenticação com verificação de status de usuário e roles ([a187cc8](https://github.com/marcos-rts/atlas-work-management/commit/a187cc87e2d3ae40b882dcff26d3de8e771b1fbf))
+* **auth:** atualizar senhas de teste e aprimorar fluxo de redefinição de senha ([7870ee2](https://github.com/marcos-rts/atlas-work-management/commit/7870ee2818eea975283a4927902bb1a4d78473a1))
+* **auth:** implementar envio de e-mail para redefinição de senha e atualizar esquemas de validação ([41250d1](https://github.com/marcos-rts/atlas-work-management/commit/41250d14647b66c4c338989548fc20cd502b177e))
+* **config:** adicionar configuração engine-strict ao .npmrc ([273a244](https://github.com/marcos-rts/atlas-work-management/commit/273a244d0db1fa706b82fced3fe58e0324a3f4bf))
+* **config:** adicionar novas variáveis de ambiente e função para salvar configurações privadas ([85a85c7](https://github.com/marcos-rts/atlas-work-management/commit/85a85c708a046a05bc0d24d555cc544cab9fa8af))
+* **csrf:** adicionar proteção CSRF ao aplicativo ([042a070](https://github.com/marcos-rts/atlas-work-management/commit/042a0707ea858107ae31d7e7feb93386586bfebb))
+* **csrf:** implementar proteção CSRF com verificação de origem e tokens ([dcf5e20](https://github.com/marcos-rts/atlas-work-management/commit/dcf5e203dc65b88aca07af9fbf9b62db6c7a0b73))
+* **database:** implementar inicialização e migrações do esquema de banco de dados ([a3bd060](https://github.com/marcos-rts/atlas-work-management/commit/a3bd0604fbb12c2d245de693b03ef250f4f7984c))
+* **db:** adicionar campos de tags e compartilhamento em ProjectRow e ActivityRow ([c048d1e](https://github.com/marcos-rts/atlas-work-management/commit/c048d1e94bc930669bf5121e970323ad1220ba0d))
+* **db:** adicionar função para configurar a URL do banco de dados ([a6811ff](https://github.com/marcos-rts/atlas-work-management/commit/a6811ffc287c9ba7a8914ef9c472ae9951a15997))
+* **docs:** adicionar documentação sobre arquitetura e autenticação da API ([108badf](https://github.com/marcos-rts/atlas-work-management/commit/108badfc863d4a97f03ea2bebf2fbf3cad0d4333))
+* **env:** adicionar configuração de ambiente e carregamento de variáveis do arquivo de configuração ([daff3cc](https://github.com/marcos-rts/atlas-work-management/commit/daff3ccb9339dbf3bc612c47be2c483e5518834b))
+* **error-handler:** aprimorar tratamento de erros com suporte a IDs de requisição ([5727a6c](https://github.com/marcos-rts/atlas-work-management/commit/5727a6c30e540401c4d4eb9badf2164713d1ac2c))
+* **install:** adicionar página de instalação inicial e lógica de configuração do banco de dados ([9d9b42a](https://github.com/marcos-rts/atlas-work-management/commit/9d9b42a51cfbd13c3b6197ba0b53967d6b42b6bd))
+* **install:** atualizar instruções para criação da primeira conta de administrador ([eedc1dc](https://github.com/marcos-rts/atlas-work-management/commit/eedc1dc8e5875f75403ea0bbdd924f65c94a892a))
+* **install:** atualizar mensagens de feedback e rótulos na página de instalação do banco de dados ([7a274e7](https://github.com/marcos-rts/atlas-work-management/commit/7a274e7456321ce664fa7ff22de347b2be163271))
+* **migrations:** adicionar coluna is_active à tabela users ([95ebb3a](https://github.com/marcos-rts/atlas-work-management/commit/95ebb3a625647a104db6b3d9c997deec1b9a37f2))
+* **migrations:** adicionar suporte a nomes de migrações legadas para evitar conflitos ([55f6ef9](https://github.com/marcos-rts/atlas-work-management/commit/55f6ef924ad80273db552e5c1f5f77b73b3b6d0d))
+* **migrations:** adicionar tabelas de metas e categorias de atividades ([c3e3c03](https://github.com/marcos-rts/atlas-work-management/commit/c3e3c0372a71f4145f8e8256933457a5929c7bfe))
+* **nav:** adicionar controle de acesso baseado em funções para itens de navegação ([2f14438](https://github.com/marcos-rts/atlas-work-management/commit/2f14438dad50b1dc6fdfd09962c69d4108133cbc))
+* **nvm:** adicionar arquivo .nvmrc com versão 24.24.0 ([1ed6288](https://github.com/marcos-rts/atlas-work-management/commit/1ed6288110141a4cb0b091b55b80ec87b965e0a2))
+* **package:** adicionar configurações de engines, scripts de typecheck ([57ccf50](https://github.com/marcos-rts/atlas-work-management/commit/57ccf50baf378c4c79d2fd0b941ee4e91919dbed))
+* **permissions:** adicionar controle de acesso baseado em permissões para atividades e projetos ([53dde5f](https://github.com/marcos-rts/atlas-work-management/commit/53dde5ffba82bb3da4a8cc0c53a1268ed0c72b3e))
+* permitir personalização do rótulo e intenção do botão de confirmação no diálogo ([d47820f](https://github.com/marcos-rts/atlas-work-management/commit/d47820f7bdf50dc9500892fed3b5b6842015376f))
+* **projects:** atualizar tipos de dados para uso de ProjectInput no formulário de projetos ([700611b](https://github.com/marcos-rts/atlas-work-management/commit/700611b4cbc47bc56388e32910c2706f92ba6753))
+* **rate-limit:** implementar middleware de limitação de requisições ([33abb51](https://github.com/marcos-rts/atlas-work-management/commit/33abb5138ea317c0384aa4f6de07e4eda25c0903))
+* redirecionar usuários autenticados para a página de atividades ([fe40a3b](https://github.com/marcos-rts/atlas-work-management/commit/fe40a3bcd8633c9a726444f6bd5d52cab6bef0b4))
+* **reset-password:** atualizar validações de senha para mínimo de 12 caracteres ([15fc07a](https://github.com/marcos-rts/atlas-work-management/commit/15fc07aa5d842566e52b862398fe789411e03814))
+* **routes:** adicionar rota de instalação ao sistema de rotas ([e3131d4](https://github.com/marcos-rts/atlas-work-management/commit/e3131d4157ee4bb4c7e13bdf7bb83d84406b6b9b))
+* **routes:** aprimorar controle de acesso e gerenciamento de atividades ([5bfcaab](https://github.com/marcos-rts/atlas-work-management/commit/5bfcaab40dea6bd77c591292d5aa35a1ed924b85))
+* **setup:** adicionar funções para obter status de configuração ([3dbbc02](https://github.com/marcos-rts/atlas-work-management/commit/3dbbc0263b0c555edac8413938e4c6422420e15b))
+* **setup:** adicionar lógica para obter e exibir token de instalação na primeira execução ([be5d1c9](https://github.com/marcos-rts/atlas-work-management/commit/be5d1c90e7ccde5657485e7439bd31a3b71c01dd))
+* **setup:** adicionar rota de configuração inicial para o banco de dados ([3aa1df2](https://github.com/marcos-rts/atlas-work-management/commit/3aa1df2503c546ae0e9940197180976d5d8bf13e))
+* **startup:** integrar migrações de banco de dados na inicialização do aplicativo ([ba2f83c](https://github.com/marcos-rts/atlas-work-management/commit/ba2f83c8d79944bf99244778f37fe46002623767))
+* **tests:** adicionar testes para criação e deleção de subprojetos ([99ca103](https://github.com/marcos-rts/atlas-work-management/commit/99ca103cb315de147121f41928826038df106bdf))
+* **tests:** configurar ambiente de teste para os testes de integração ([6349cd3](https://github.com/marcos-rts/atlas-work-management/commit/6349cd3807ebf8f10c71fe18e0ecd06537269e14))
+* **ui:** aprimorar estilos de botão, cartão e input para melhor acessibilidade ([0bc94a4](https://github.com/marcos-rts/atlas-work-management/commit/0bc94a47beee721d3af134503baeacd9bd87728a))
+* **ui:** atualizar estilos e estrutura da página de autenticação e do landing page ([cc75ec4](https://github.com/marcos-rts/atlas-work-management/commit/cc75ec40fef8ee7a2420f4d648ced015111e658b))
+* **ui:** atualizar estilos e textos no dashboard e na página de projetos ([200805b](https://github.com/marcos-rts/atlas-work-management/commit/200805b3d8ae24ef1fcc884acc6fe39352b3ab0f))
+* **ui:** atualizar fontes e cores para melhorar a estética e a legibilidade ([a06724d](https://github.com/marcos-rts/atlas-work-management/commit/a06724deef9c1d8942e968593842359c798ac5e3))
+* **ui:** refatorar layout do aplicativo com melhorias na navegação e responsividade ([d4f1a00](https://github.com/marcos-rts/atlas-work-management/commit/d4f1a00ef9ebf2eba36c9cbd908e0be98b356228))
+* **user-management:** adicionar suporte para controle de atividade e gerenciamento de usuários ([870b793](https://github.com/marcos-rts/atlas-work-management/commit/870b7938c75bcc99c1a87cbb260f2860ecffa890))
+* **users:** adicionar rota para gestão de usuários autenticados ([d13dc22](https://github.com/marcos-rts/atlas-work-management/commit/d13dc228c0c47fc0b33e78ac2eb3aab46fa60b46))
+* **users:** implementar gestão de usuários com criação, edição e configuração de e-mail ([af8c4a5](https://github.com/marcos-rts/atlas-work-management/commit/af8c4a5fa6a398f1ef6aa10d14175cfc4c5849d3))
+
+
+### Documentação
+
+* adicionar documentação para configuração da GitHub App ([ee53944](https://github.com/marcos-rts/atlas-work-management/commit/ee53944cc6fdf923b78105ba3674c09494246ae2))
+* adicionar documentação para o deploy de produção utilizando Docker Compose ([0d8ca63](https://github.com/marcos-rts/atlas-work-management/commit/0d8ca63c6349a828d4e99cd188e44c24108625cc))
+* adicionar imagem do dashboard à documentação ([968a770](https://github.com/marcos-rts/atlas-work-management/commit/968a770188e6680b460a976005fa6951102f66f1))
+* atualizar descrição e estrutura do README para maior clareza e precisão ([86c40a2](https://github.com/marcos-rts/atlas-work-management/commit/86c40a2966ed4d3235a13cd2a3551783fbd6f0ab))
+* atualizar documentação de deploy e versionamento semântico ([a2cea00](https://github.com/marcos-rts/atlas-work-management/commit/a2cea00477d949be3685cfa07c3c9179f67810c9))
+* atualizar instruções de operação e deploy no README.md ([e378455](https://github.com/marcos-rts/atlas-work-management/commit/e378455acf5321e0ab9fee4b6b49ea7d27f21b52))
+* **audit:** adicionar relatório de auditoria técnica e inventário de arquivos ([ef44d94](https://github.com/marcos-rts/atlas-work-management/commit/ef44d9403bf363e1e25142b18a0cb34d53823df4))
+* **audit:** atualizar relatórios de auditoria com recomendações e estado da branch develop ([68b85e0](https://github.com/marcos-rts/atlas-work-management/commit/68b85e08bf14712e1858a521a930e1f8f11f9b6b))
+* **auth:** aprimorar documentação sobre autenticação e permissões de usuários ([3cb3225](https://github.com/marcos-rts/atlas-work-management/commit/3cb3225858fde7604150e9576930a615baefdc44))
+* **auth:** reativar autenticação com Google no backend Express ([0a9c904](https://github.com/marcos-rts/atlas-work-management/commit/0a9c904853e8ba93f081d18bcc771c043bcdfe5f))
+* **release:** corrigir comandos de execução no guia de versionamento ([ac89762](https://github.com/marcos-rts/atlas-work-management/commit/ac89762cda6200a69eca98e177e365c8d35c1aec))
+
 ### [0.2.3](https://github.com/marcos-rts/Atlas-RTS_LW/compare/v0.2.2...v0.2.3) (2026-07-27)
 
 

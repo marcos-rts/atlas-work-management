@@ -11,13 +11,16 @@ import {
   type CatalogKind,
 } from "@/integrations/api/catalogs";
 import { Button } from "@/components/ui/button";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -65,8 +68,10 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
     queryFn: () => listCatalog(kind),
   });
   const save = useMutation({
-    mutationFn: (payload: { name: string; description: string | null }) =>
-      editing ? updateCatalog(kind, editing.id, payload) : createCatalog(kind, payload),
+    mutationFn: async (payload: { name: string; description: string | null }) => {
+      if (editing) await updateCatalog(kind, editing.id, payload);
+      else await createCatalog(kind, payload);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["catalog", kind] });
       setOpen(false);
@@ -108,8 +113,12 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
               <DialogTitle>
                 {editing ? `Editar ${title.toLowerCase()}` : `Nova ${title.toLowerCase()}`}
               </DialogTitle>
+              <DialogDescription>
+                Cadastre um nome claro para facilitar a classificação das atividades.
+              </DialogDescription>
             </DialogHeader>
             <CatalogForm
+              key={editing?.id ?? "new"}
               initial={editing}
               onSubmit={(payload) => save.mutate(payload)}
               loading={save.isPending}
@@ -137,6 +146,7 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
                     size="icon"
                     variant="ghost"
                     className="h-7 w-7"
+                    aria-label={`Editar ${title.toLowerCase()} ${item.name}`}
                     onClick={() => {
                       setEditing(item);
                       setOpen(true);
@@ -144,16 +154,21 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => {
-                      if (confirm(`Excluir ${title.toLowerCase()}?`)) remove.mutate(item.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  <ConfirmAction
+                    title={`Excluir “${item.name}”?`}
+                    description={`Este item de ${title.toLowerCase()} será removido permanentemente. Essa ação não pode ser desfeita.`}
+                    onConfirm={() => remove.mutate(item.id)}
+                    trigger={
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        aria-label={`Excluir ${title.toLowerCase()} ${item.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    }
+                  />
                 </div>
               </div>
             ))}
@@ -191,9 +206,16 @@ function CatalogForm({
         <Label>Descrição</Label>
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
       </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Salvando..." : "Salvar"}
-      </Button>
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            Cancelar
+          </Button>
+        </DialogClose>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Salvando..." : "Salvar"}
+        </Button>
+      </div>
     </form>
   );
 }
