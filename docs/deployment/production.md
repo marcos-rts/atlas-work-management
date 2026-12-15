@@ -1,21 +1,20 @@
 # Deploy de produção
 
-Há dois jeitos documentados de colocar o Atlas no ar:
+Há duas opções documentadas:
 
-1. **Node.js/npm sem Docker:** bom para quem já usa Node em uma VPS. PM2 mantém os processos ativos e Caddy cuida do domínio e do HTTPS.
-2. **Docker Compose:** opção de containers com MySQL incluído.
+1. **Node.js/npm com PM2:** execução simples para teste privado em uma VM, sem Docker ou proxy externo.
+2. **Docker Compose:** implantação pública com MySQL e proxy HTTPS incluídos.
 
-Nos dois casos, a interface e a API ficam atrás do mesmo domínio. O navegador acessa `/api` no mesmo host, e a API e o banco não ficam expostos diretamente à internet.
+O perfil PM2 usa HTTP e deve ficar restrito à rede privada. Para acesso público, use a opção Docker com HTTPS.
 
-## Node.js sem Docker
+## Node.js e PM2 para teste privado
 
 ### Requisitos
 
-- VPS Linux com acesso administrativo, domínio próprio e DNS apontando para o IP público.
+- VM Linux alcançável apenas pela rede privada de teste.
 - Node.js `24.24.0` e npm `11.21.3`.
 - MySQL 8 ou MariaDB compatível, local ou gerenciado. A porta 3306 deve aceitar conexão a partir da VPS.
-- Caddy instalado como serviço do sistema. Use os pacotes oficiais para [Ubuntu/Debian e outras distribuições](https://caddyserver.com/docs/install).
-- Portas TCP 80 e 443 liberadas no firewall e no provedor. A porta UDP 443 é opcional.
+- PM2 instalado na conta Linux que executará o Atlas.
 
 ### 1. Preparar o servidor
 
@@ -29,25 +28,35 @@ cd atlas
 npm ci
 ```
 
-Gere os bundles de produção:
+Gere os bundles usados pela VM:
 
 ```sh
 npm run build
 ```
 
-O build gera o servidor Node do frontend em `.output/server/index.mjs` e compila a API em `backend/dist/`. Os comandos `npm start` e `npm run backend:start` executam esses artefatos separadamente.
+O build gera o servidor Node do frontend em `.output/server/index.mjs` e compila a API em `backend/dist/`.
 
-### 2. Configurar processos persistentes com PM2
+### 2. Iniciar a aplicação
 
-Instale PM2 globalmente e inicie as duas aplicações a partir da raiz do repositório:
+Um único `npm start` inicia a API, a interface e um encaminhador Node interno para as chamadas `/api`. O PM2 executa esse comando como um processo:
 
 ```sh
 npm install --global pm2
-pm2 start ecosystem.config.cjs
+pm2 start npm --name atlas -- start
 pm2 status
 ```
 
-O arquivo `ecosystem.config.cjs` inicia a API na porta interna 4000 e o frontend na porta 3000, ligado apenas ao loopback. Para reiniciar automaticamente após reboot, configure o startup e salve a lista de processos:
+Abra `http://IP_DA_VM:3000/install`. Obtenha o código de uso único nos logs:
+
+```sh
+pm2 logs atlas --lines 100
+```
+
+Informe o host do banco alcançável pela VM, a porta, o nome do banco, usuário e senha. O Atlas aplica as migrations e salva a configuração privada em `~/.atlas/config.cfg`. O instalador mostra a confirmação quando as tabelas estiverem prontas; depois, use o código `First administrator bootstrap code` dos logs para cadastrar o administrador em `/auth`.
+
+Libere a porta 3000 apenas para seu IP ou sub-rede privada. Não abra as portas 3001, 4000 ou 3306 para clientes. O modo PM2 usa HTTP e cookies sem o atributo `Secure`, por isso não o exponha à internet.
+
+Para reiniciar automaticamente após reboot, configure o startup e salve o processo:
 
 ```sh
 pm2 startup
@@ -55,53 +64,11 @@ pm2 startup
 pm2 save
 ```
 
-O PM2 precisa continuar rodando sob o usuário Linux dedicado do Atlas. O hook de startup do PM2 deve apontar para o Node instalado nessa conta; se atualizar a versão do Node, regenere esse hook. Consulte o [guia oficial de startup do PM2](https://doc.pm2.io/en/runtime/guide/startup-hook/) se mudar o usuário ou o gerenciador de versões.
+O PM2 deve rodar sob o usuário Linux dedicado do Atlas. Consulte o [guia oficial de startup do PM2](https://doc.pm2.io/en/runtime/guide/startup-hook/) se mudar o usuário ou o gerenciador de versões.
 
-### 3. Configurar domínio e HTTPS no Caddy
+### 3. Atualizar a instalação de teste
 
-Antes, aponte o DNS `A` do domínio para a VPS e libere 80/443. Copie [Caddyfile.node](../../Caddyfile.node) para `/etc/caddy/Caddyfile` e troque:
-
-- `atlas.seu-dominio.com` pelo seu domínio;
-- `seu-email@seu-dominio.com` por um e-mail válido.
-
-Valide e recarregue o serviço:
-
-```sh
-sudo caddy validate --config /etc/caddy/Caddyfile
-sudo systemctl reload caddy
-```
-
-O Caddy encaminha `/api/*` para `127.0.0.1:4000`, o restante para `127.0.0.1:3000` e administra os certificados HTTPS. Não publique as portas 3000, 4000 ou 3306 no firewall.
-
-### 4. Instalação inicial do Atlas
-
-Abra `https://SEU-DOMINIO/install`. Leia o código de uso único nos logs da API:
-
-```sh
-pm2 logs atlas-api --lines 100
-```
-
-Procure por `First-run setup code`. Na tela de instalação, informe o host do banco alcançável pela VPS, a porta, o banco, usuário e senha. O usuário MySQL precisa conseguir usar o banco informado; se o banco ainda não existir, permita também a criação dele. O Atlas aplica todas as migrations e grava `DATABASE_URL` e `JWT_SECRET` no arquivo privado `~/.atlas/config.cfg`.
-
-Depois da instalação, procure nos logs por `First administrator bootstrap code` e use o código em `/auth` para cadastrar o primeiro administrador. Proteja e limpe os logs de bootstrap de acordo com a política do servidor.
-
-Confira a API pelo próprio domínio:
-
-```sh
-curl https://SEU-DOMINIO/api/ready
-```
-
-O retorno deve indicar `status: ready` e `database.reachable: true`.
-
-### 5. Configurações opcionais
-
-- **GitHub pessoal:** cadastre a GitHub App em **Gestão de usuários → GitHub pessoal**, usando a callback `https://SEU-DOMINIO/api/github/callback`. Cada usuário conecta a própria conta. Veja [integração GitHub](../integrations/github.md).
-- **Recuperação de senha:** configure Resend, remetente verificado e endereço público em **Gestão de usuários**.
-- **Repositório do projeto:** associe a URL GitHub no cadastro do projeto para mostrar a relação entre projeto, Issues e PRs.
-
-### 6. Atualizar uma instalação Node
-
-Faça um backup do banco e de `~/.atlas/config.cfg` antes da atualização. Entre no diretório do projeto como usuário do Atlas:
+Faça backup do banco e de `~/.atlas/config.cfg` antes da atualização. Entre no diretório como o usuário do Atlas:
 
 ```sh
 git pull
@@ -110,11 +77,11 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-pm2 reload ecosystem.config.cjs --update-env
+pm2 restart atlas --update-env
 pm2 status
 ```
 
-A API aplica migrations ao iniciar. Se a API não voltar a ficar online, consulte `pm2 logs atlas-api` antes de repetir o deploy.
+A API aplica migrations ao iniciar. Se a aplicação não voltar a ficar online, consulte `pm2 logs atlas` antes de repetir o deploy.
 
 ### Backup e restauração sem Docker
 
@@ -136,16 +103,13 @@ mysql -u atlas_admin -p atlas < atlas-backup.sql
 
 ```sh
 pm2 status
-pm2 logs atlas-api --lines 200
-pm2 logs atlas-web --lines 200
-sudo systemctl status caddy
-sudo journalctl -u caddy -n 200 --no-pager
+pm2 logs atlas --lines 200
+curl http://127.0.0.1:3000/api/health
 ```
 
-- **HTTPS não sai:** confirme DNS, portas 80/443 e `sudo journalctl -u caddy`.
-- **Não abre `/install`:** confirme que API e frontend estão ativos com `pm2 status`; procure o código de instalação nos logs da API.
+- **Não abre `/install`:** confira se o processo `atlas` está online e se a porta 3000 está liberada apenas na rede privada. Use `pm2 logs atlas` para localizar o código de instalação.
 - **Banco não conecta:** confirme que o MySQL aceita conexões da VPS e que host, usuário e senha estão corretos.
-- **GitHub retorna erro:** callback no GitHub, no Atlas e no domínio precisam coincidir exatamente.
+- **GitHub retorna erro:** a callback configurada na GitHub App precisa corresponder ao endereço público usado para acessar o Atlas.
 
 ## Docker Compose
 

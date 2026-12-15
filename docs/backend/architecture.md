@@ -38,4 +38,4 @@ MySQL ou MariaDB
 3. Inicie a interface com `npm run frontend:dev`.
 4. Configure o banco pela tela `/install` na primeira execução.
 
-O proxy Vite encaminha `/api` para `http://localhost:4000`. Em outros ambientes, configure o endereço público da API conforme o deploy.
+O proxy Vite encaminha `/api` para `http://localhost:4000` durante o desenvolvimento. O comando `npm start` usa um encaminhador Node interno para rotear `/api` à API e as demais rotas ao servidor web, mantendo uma única porta de acesso para a VM privada.
