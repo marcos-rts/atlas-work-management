@@ -22,8 +22,7 @@
 | `src/components/app-layout.tsx` | Shell e navegação | A | Preservar; sincronizar menu e permissões. |
 | `src/components/ui/` | Componentes Radix/shadcn | A/B | Preservar; não remover por falta de import óbvio. |
 | `src/hooks/use-mobile.tsx` | Detecção de viewport | B | Manter enquanto usado no comportamento responsivo. |
-| `src/lib/constants.ts`, `utils.ts`, `error-message.ts`, `error-page.ts`, `error-capture.ts`, `config.server.ts` | Constantes, utilidades, erros e config | A/B | Manter; conferir referências e exposição de erros. |
-| `src/lib/api/example.functions.ts` | Arquivo de aparência scaffold/exemplo | D | Confirmar referências e convenções antes de eventual remoção. |
+| `src/lib/constants.ts`, `utils.ts`, `error-message.ts`, `error-page.ts`, `error-capture.ts` | Constantes, utilidades e erros | A/B | Manter; conferir referências e exposição de erros. |
 | `src/styles.css` | Estilos globais e tokens | A | Preservar; validar build e viewport. |
 | `backend/src/index.ts`, `app.ts` | Entrada e middleware Express | A | Preservar; endurecer config, CSRF, limites e logs. |
 | `backend/src/routes/` | Endpoints de auth, domínio, dashboard e health | A/E | Preservar; aplicar autorização por papel e testar. |
@@ -53,11 +52,9 @@
 | `backend/tests/set-test-env.js` | Define `NODE_ENV=test` como preload multiplataforma do runner | A (testes) | Manter; o teste serializa casos porque compartilham o pool em memória. |
 | `package-lock.json` | Lock npm | A | Único lockfile; `npm ci` instala a árvore reproduzível. |
 | `.npmrc` | Política npm | A | `engine-strict=true` aplica as versões fixadas. |
-| `vite.config.ts`, `components.json`, `eslint.config.js` | Tooling Vite/TanStack, shadcn e lint | A/C | Preservar; Lovable ainda fornece plugins do Vite. |
-| `.lovable/project.json` | Metadata da origem Lovable | C/D | Confirmar uso pelo tooling antes de arquivar/remover. |
-| `supabase/config.toml`, `supabase/migrations/` | Schema e config PostgreSQL/Supabase antigo | C | Referência de migração; incompatível com execução MySQL. |
-| `README.md` | Setup, arquitetura e funcionalidades | B/E | Atualizar: mistura RLS legado e promessas não validadas. |
-| `docs/migration/express-mysql-plan.md` | Plano/estado declarado da migração | B/E | Manter como histórico e corrigir contradições sobre reset/auth. |
+| `vite.config.ts`, `components.json`, `eslint.config.js` | Tooling Vite/TanStack, shadcn e lint | A | Preservar; plugins agora estão configurados diretamente. |
+| `README.md` | Setup, arquitetura e funcionalidades | B/E | Manter sincronizado com a implementação. |
+| `docs/backend/architecture.md` | Arquitetura atual da aplicação | B | Atualizar junto com mudanças de stack e execução. |
 | `docs/backend/` | Scaffold e contratos da API | B | Sincronizar com endpoints presentes. |
 | `docs/issues/` | Backlog e decisões de produto | B | Conferir se status fechado bate com implementação. |
 | `docs/release/`, `CHANGELOG.md`, `.versionrc.json`, `.standard-commitrc.json` | Processo e histórico de release | B | Preservar; confirmar política de release. |
@@ -71,13 +68,11 @@
 | Pasta | Escopo | Classe | Recomendação |
 |---|---|---:|---|
 | `.github/` | Templates e contribuição | B | Preservar; acrescentar CI reproduzível. |
-| `.lovable/` | Metadata de origem | C/D | Verificar dependência de workflow antes de retirar. |
 | `backend/` | API, auth, schema, testes e config | A/E | Núcleo operacional; priorizar controles e deploy. |
 | `docs/` | Planos, contratos, backlog, release e auditoria | B/C | Manter e corrigir documentação conflitante. |
 | `src/` | Aplicação web React/TanStack | A | Validar build e operação SSR. |
-| `supabase/` | Legado PostgreSQL/RLS | C | Referência, não runtime MySQL. |
 
-**Limite da classificação:** imports dinâmicos, rotas por arquivo, arquivos gerados, scripts, plugins e convenções de runtime impedem inferir inutilidade apenas por busca direta. Nesta etapa, somente os arquivos do gerenciador Bun foram removidos após confirmar o npm como padrão.
+**Limite da classificação:** imports dinâmicos, rotas por arquivo e arquivos gerados exigem análise antes da remoção. A limpeza da Etapa 5 removeu integrações antigas, metadados e exemplos sem referências ativas, após substituir o wrapper de build.
 
 ## Revisão da Etapa 3 (15/12/2026)
 
@@ -85,3 +80,9 @@
 - O prefixo repetido `002` foi removido dos nomes ativos. O runner mantém aliases para os quatro nomes anteriores no ledger `atlas_schema_migrations`, impedindo que bancos existentes reapliquem migrations não idempotentes.
 - npm `11.21.3` é o único gerenciador declarado; `.nvmrc` fixa Node `24.24.0`, `.npmrc` exige respeito aos engines e `package-lock.json` é o único lockfile.
 - `bun.lock` e `bunfig.toml` foram removidos após confirmar que não há workflow ou comando de runtime que os use; a configuração de release também passou a usar apenas npm.
+
+## Limpeza da Etapa 5 (15/12/2026)
+
+- Removidos metadados e migrations sem uso ativo, a dependência externa do build e o scaffold `example.functions.ts` com sua configuração server-only sem consumidores.
+- `vite.config.ts` agora declara diretamente TanStack Start, React, Tailwind CSS, aliases TypeScript e o proxy da API.
+- O plano antigo de migração foi substituído por `docs/backend/architecture.md`; README, auditoria e guias de backend foram alinhados à arquitetura atual.

@@ -48,7 +48,7 @@ O proxy `/api` de desenvolvimento aponta para `localhost:4000` em `vite.config.t
 
 Schema corrente dividido em `backend/migrations/001_init.sql`, `002_activity_events.sql`, `002_goals.sql`, `003_activity_catalogs.sql` e `004_sharing_and_project_tags.sql`. Usa InnoDB, `CHAR(36)`, `DATETIME(3)`, ENUM, JSON, FKs, índices e coluna gerada `priority_score`. Não se localizou runner, tabela de tracking, seed de administrador, triggers SQL ou plano automatizado de backup. `updated_at` usa `ON UPDATE`. `activity_events` não declara FKs para atividade/ator.
 
-As migrations usam `USE atlas`, requerem banco/permissões e execução ordenada. A duplicidade `002_*` precisa ser resolvida. As migrations antigas do Supabase contêm `UUID`, `TIMESTAMPTZ`, `TEXT[]`, `auth.users`, `auth.uid()`, RLS, PL/pgSQL e `SECURITY DEFINER`; são PostgreSQL e não podem ser aplicadas no MySQL/MariaDB. Parecem legado de referência, não parte do caminho Express.
+As migrations do backend definem o schema MySQL/MariaDB. Os nomes ativos têm prefixos sequenciais únicos e o runner registra aplicações em `atlas_schema_migrations`, reconhecendo os nomes anteriores durante upgrades.
 
 ## 4. Inventário de funcionalidades
 
@@ -115,9 +115,9 @@ Não integrar sem revisão: comparar schema consolidado com migrations increment
 - **Banco:** privilégios mínimos do usuário de runtime não documentados; faltam FKs em `activity_events`, backup/restore testado e política de migrations reversíveis.
 - **Readiness:** `DATABASE_URL` é opcional; a API pode iniciar sem banco e retornar 503 em rotas. Separar liveness de readiness e exigir config de produção no startup.
 
-### Dependências Lovable/Supabase
+### Tooling do frontend
 
-O backend atual usa Express/MySQL, sem uso visível de `auth.uid()` ou RLS no fluxo ativo. Resíduos encontrados: `.lovable/project.json`, `supabase/config.toml`, migrations PostgreSQL, dependência `@lovable.dev/vite-tanstack-config` e comentários no `vite.config.ts`. O Lovable permanece no tooling do Vite, portanto não se deve afirmar que toda dependência foi removida. Supabase migrations são material legado incompatível com MySQL, útil para comparar políticas/modelo antigo.
+O Vite declara diretamente os plugins de TanStack Start, React, Tailwind CSS e aliases TypeScript. A configuração do frontend não depende de serviço externo de scaffolding.
 
 ## 8. Continuidade e produção
 
@@ -148,14 +148,10 @@ Fixar versão Node (`.nvmrc`/`engines`) e escolher lockfile/gestor são próximo
 
 ### C — Legado aproveitável
 
-- `supabase/config.toml`, `supabase/migrations/`: comparar esquema e regras antigas; não executar em MySQL.
-- `.lovable/project.json`, tooling Vite Lovable: preservar até confirmar dependência de workflow.
-- `README.md` e `docs/migration/express-mysql-plan.md`: contexto útil, mas contêm informações desatualizadas sobre RLS, reset, sessão e estado da migração.
+- `README.md` e `docs/backend/architecture.md`: instruções atuais de uso e arquitetura.
 
 ### D — Candidato à remoção futura
 
-- `src/lib/api/example.functions.ts`: aparência de scaffold; confirmar imports e convenções.
-- `.lovable/` e `supabase/`: possíveis arquivos legados; confirmar uso de tooling/histórico antes de arquivar/remover.
 - `bun.lock`/`bunfig.toml` junto com `package-lock.json`: potencial duplicidade de gestores; verificar CI e adotar um padrão.
 - Componentes UI sem import óbvio: não remover sem grafo de imports/runtime; shadcn mantém componentes disponíveis por convenção.
 
@@ -184,8 +180,7 @@ Fixar versão Node (`.nvmrc`/`engines`) e escolher lockfile/gestor são próximo
 
 1. `[OBRIGATÓRIO]` Resolver prefixo duplicado e adotar migrations com tracking, ordem, lock e política de rollback.
 2. `[OBRIGATÓRIO]` Definir gestor/lockfile e ambiente reproduzível.
-3. `[OPCIONAL]` Arquivar/remover resíduos Lovable/Supabase após confirmar ausência de uso em workflows e migração.
-4. `[OPCIONAL]` Remover exemplos/componentes só após análise de referências e runtime.
+3. `[OPCIONAL]` Remover exemplos/componentes só após análise de referências e runtime.
 
 ### Fase 3 — Consolidação da arquitetura
 
@@ -224,7 +219,7 @@ Fixar versão Node (`.nvmrc`/`engines`) e escolher lockfile/gestor são próximo
 
 ## Conclusão
 
-O Atlas já tem base independente significativa e o caminho Express/HTTP não depende operacionalmente de Supabase. Persistência e deploy estão parcialmente preparados, mas autorização, gestão de usuários, recuperação em produção e operação das migrations impedem recomendação de produção. A primeira prioridade é tornar builds/testes reproduzíveis e fechar controles críticos. `origin/develop` merece revisão pela evolução concreta do modelo de metas.
+O Atlas usa frontend React/TanStack Start, API Express e persistência MySQL/MariaDB. Persistência e deploy estão parcialmente preparados, mas validação do ambiente de produção, backup/restore e operação ainda exigem trabalho antes da recomendação de produção.
 
 ## Adendo — Etapa 3 (15/12/2026)
 
@@ -235,3 +230,9 @@ Este adendo atualiza as recomendações acima com o estado observado na branch `
 - npm `11.21.3` e Node `24.24.0` são a configuração suportada. `package-lock.json` é o único lockfile e `.npmrc` ativa `engine-strict`; os arquivos de lock/configuração Bun foram removidos depois de confirmar que o runtime e os workflows não os referenciam. Os comandos de release documentados usam npm.
 - A documentação do README e do inventário foi atualizada para refletir o padrão de dependências e os nomes compatíveis das migrations.
 - A revisão de estrutura não executou suíte de testes nem aplicou migrations a um banco real. A compatibilidade dos aliases deve ser coberta por validação de upgrade antes de operação em produção.
+
+## Limpeza de integrações antigas (15/12/2026)
+
+- Removidos diretórios de configuração e schema antigos, a dependência de build do provedor de scaffolding e os exemplos server-only sem referências.
+- O build passou a declarar os plugins Vite necessários diretamente. O lockfile foi atualizado para eliminar a dependência removida.
+- README, documentação de arquitetura, autenticação, inventário e issues foram alinhados ao fluxo atual. O histórico de releases permanece como registro de versões anteriores.
