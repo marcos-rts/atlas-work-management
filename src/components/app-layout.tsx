@@ -143,10 +143,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <span className="text-border">/</span>
             <span className="font-semibold text-foreground">{currentPage}</span>
           </div>
-          <div className="hidden items-center gap-2 text-[11px] text-muted-foreground sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-success" />
-            Sistema operacional
-          </div>
           <DropdownMenu>
             <DropdownMenuTrigger className="grid h-8 w-8 place-items-center rounded-md bg-muted text-[10px] font-bold text-foreground md:hidden">
               {initials}
@@ -164,7 +160,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav
           aria-label="Navegação principal"
-          className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden"
+          className="scrollbar-thin flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden"
         >
           {navLinks(true)}
         </nav>
