@@ -110,7 +110,11 @@ function encryptToken(value: string) {
 function decryptToken(value: string) {
   const [encodedIv, encodedTag, encodedCiphertext] = value.split(".");
   if (!encodedIv || !encodedTag || !encodedCiphertext) throw new Error("Invalid encrypted token");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(encodedIv, "base64url"));
+  const decipher = createDecipheriv(
+    "aes-256-gcm",
+    encryptionKey(),
+    Buffer.from(encodedIv, "base64url"),
+  );
   decipher.setAuthTag(Buffer.from(encodedTag, "base64url"));
   return Buffer.concat([
     decipher.update(Buffer.from(encodedCiphertext, "base64url")),
@@ -249,7 +253,8 @@ async function githubApi<T>(token: string, url: string): Promise<T> {
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    if (response.status === 401) throw new Error("GitHub authorization expired; reconnect the account");
+    if (response.status === 401)
+      throw new Error("GitHub authorization expired; reconnect the account");
     if (response.status === 403 && response.headers.has("x-ratelimit-remaining")) {
       throw new Error("GitHub rate limit reached; try again later");
     }
@@ -271,7 +276,13 @@ function repositoryFromProjectUrl(repositoryUrl: string | null) {
   try {
     const parsed = new URL(repositoryUrl);
     if (parsed.hostname.toLowerCase() !== "github.com") return "";
-    return parsed.pathname.split("/").filter(Boolean).slice(0, 2).join("/").replace(/\.git$/i, "").toLowerCase();
+    return parsed.pathname
+      .split("/")
+      .filter(Boolean)
+      .slice(0, 2)
+      .join("/")
+      .replace(/\.git$/i, "")
+      .toLowerCase();
   } catch {
     return "";
   }
@@ -353,7 +364,10 @@ githubRouter.post(
     if (!pool) return;
     if (!env.GITHUB_APP_CLIENT_ID || !env.GITHUB_APP_CLIENT_SECRET) {
       return res.status(503).json({
-        error: { message: "A integração do GitHub ainda não foi configurada pelo administrador", status: 503 },
+        error: {
+          message: "A integração do GitHub ainda não foi configurada pelo administrador",
+          status: 503,
+        },
       });
     }
     try {
@@ -361,7 +375,9 @@ githubRouter.post(
       const state = randomBytes(32).toString("base64url");
       const verifier = randomBytes(48).toString("base64url");
       const challenge = createHash("sha256").update(verifier).digest("base64url");
-      await pool.execute("DELETE FROM github_oauth_states WHERE expires_at <= CURRENT_TIMESTAMP(3)");
+      await pool.execute(
+        "DELETE FROM github_oauth_states WHERE expires_at <= CURRENT_TIMESTAMP(3)",
+      );
       await pool.execute(
         "INSERT INTO github_oauth_states (state_hash, user_id, code_verifier, expires_at) VALUES (?, ?, ?, DATE_ADD(CURRENT_TIMESTAMP(3), INTERVAL 10 MINUTE))",
         [sha256(state), auth.userId, verifier],
@@ -389,7 +405,13 @@ githubRouter.get("/callback", async (req, res) => {
   const state = typeof req.query.state === "string" ? req.query.state : "";
   const code = typeof req.query.code === "string" ? req.query.code : "";
   if (req.query.error) {
-    if (state) await pool.execute("DELETE FROM github_oauth_states WHERE state_hash = ? AND user_id = ?", [sha256(state), auth.userId]).catch(() => undefined);
+    if (state)
+      await pool
+        .execute("DELETE FROM github_oauth_states WHERE state_hash = ? AND user_id = ?", [
+          sha256(state),
+          auth.userId,
+        ])
+        .catch(() => undefined);
     return res.redirect(302, getFrontendUrl(req, "denied"));
   }
   if (!state || !code) return gitHubFailureRedirect(req, res);
@@ -402,7 +424,9 @@ githubRouter.get("/callback", async (req, res) => {
       "SELECT user_id, code_verifier FROM github_oauth_states WHERE state_hash = ? AND expires_at > CURRENT_TIMESTAMP(3) LIMIT 1 FOR UPDATE",
       [sha256(state)],
     );
-    await connection.execute("DELETE FROM github_oauth_states WHERE state_hash = ?", [sha256(state)]);
+    await connection.execute("DELETE FROM github_oauth_states WHERE state_hash = ?", [
+      sha256(state),
+    ]);
     if (rows[0]?.user_id === auth.userId) verifier = rows[0].code_verifier;
     await connection.commit();
   } catch {
@@ -577,7 +601,8 @@ personalRouter.get("/notes", async (req, res, next) => {
   if (!pool) return;
   try {
     const auth = authOf(req);
-    const search = typeof req.query.search === "string" ? req.query.search.trim().slice(0, 255) : "";
+    const search =
+      typeof req.query.search === "string" ? req.query.search.trim().slice(0, 255) : "";
     const values: unknown[] = [auth.userId];
     let filter = "user_id = ?";
     if (search) {
@@ -602,12 +627,10 @@ personalRouter.post("/notes", async (req, res, next) => {
     const auth = authOf(req);
     const note = noteInputSchema.parse(req.body);
     const id = randomUUID();
-    await pool.execute("INSERT INTO personal_notes (id, user_id, title, body) VALUES (?, ?, ?, ?)", [
-      id,
-      auth.userId,
-      note.title,
-      note.body,
-    ]);
+    await pool.execute(
+      "INSERT INTO personal_notes (id, user_id, title, body) VALUES (?, ?, ?, ?)",
+      [id, auth.userId, note.title, note.body],
+    );
     return res.status(201).json({ id });
   } catch (error) {
     return next(error);
@@ -638,10 +661,10 @@ personalRouter.delete("/notes/:id", async (req, res, next) => {
   if (!pool) return;
   try {
     const auth = authOf(req);
-    const [result] = await pool.execute<ResultSetHeader>("DELETE FROM personal_notes WHERE id = ? AND user_id = ?", [
-      req.params.id,
-      auth.userId,
-    ]);
+    const [result] = await pool.execute<ResultSetHeader>(
+      "DELETE FROM personal_notes WHERE id = ? AND user_id = ?",
+      [req.params.id, auth.userId],
+    );
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: { message: "Nota não encontrada", status: 404 } });
     }
