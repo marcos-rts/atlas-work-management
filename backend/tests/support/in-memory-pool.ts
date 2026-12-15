@@ -14,6 +14,7 @@ type UserRow = {
   avatar_url: string | null;
   area: string | null;
   phone: string | null;
+  is_active: boolean;
   created_at: Date;
   updated_at: Date;
 };
@@ -258,6 +259,31 @@ export class InMemoryMysqlPool {
       return rowsResult([{ 1: 1 }]);
     }
 
+    if (normalized.startsWith("SELECT is_active FROM users WHERE id = ?")) {
+      const user = this.state.users.get(String(values[0] ?? ""));
+      return rowsResult(user ? [{ is_active: user.is_active }] : []);
+    }
+
+    if (
+      normalized.startsWith(
+        "UPDATE password_resets SET used_at = CURRENT_TIMESTAMP(3) WHERE user_id = ?",
+      )
+    ) {
+      const userId = String(values[0] ?? "");
+      for (const reset of this.state.passwordResets.values()) {
+        if (reset.user_id === userId && !reset.used_at) reset.used_at = now();
+      }
+      return resultHeader();
+    }
+
+    if (normalized.startsWith("SELECT 1 AS allowed FROM activities WHERE id = ?")) {
+      const activity = this.state.activities.get(String(values[0] ?? ""));
+      if (!activity) return rowsResult([]);
+      const canManageAll = normalized.includes("LIMIT 1") && !normalized.includes("AND (");
+      const allowed = canManageAll || isVisibleTo(activity, values.slice(1, 4));
+      return rowsResult(allowed ? [{ allowed: 1 }] : []);
+    }
+
     if (
       normalized.startsWith(
         "SELECT id, email, password_hash, full_name, avatar_url, area, phone FROM users WHERE email = ? LIMIT 1",
@@ -378,6 +404,7 @@ export class InMemoryMysqlPool {
         avatar_url: null,
         area: null,
         phone: null,
+        is_active: true,
         created_at: timestamp,
         updated_at: timestamp,
       });
@@ -399,9 +426,9 @@ export class InMemoryMysqlPool {
       return resultHeader();
     }
 
-    if (normalized.startsWith("INSERT INTO user_roles (user_id, role) VALUES (?, 'usuario')")) {
-      const [userId] = values as [string];
-      this.state.roles.push({ user_id: userId, role: "usuario" });
+    if (normalized.startsWith("INSERT INTO user_roles (user_id, role) VALUES (?, ?)")) {
+      const [userId, role] = values as [string, "admin" | "gestor" | "usuario"];
+      this.state.roles.push({ user_id: userId, role });
       return resultHeader();
     }
 
@@ -633,6 +660,7 @@ export class InMemoryMysqlPool {
         notes,
         id,
         userId,
+        canManageAll,
       ] = values as [
         string,
         string | null,
@@ -649,9 +677,10 @@ export class InMemoryMysqlPool {
         string | null,
         string,
         string,
+        number | boolean,
       ];
       const row = this.state.projects.get(id);
-      if (!row || row.created_by !== userId) return resultHeader(0);
+      if (!row || (row.created_by !== userId && !canManageAll)) return resultHeader(0);
       Object.assign(row, {
         name,
         description,
@@ -676,20 +705,26 @@ export class InMemoryMysqlPool {
     if (normalized.startsWith("DELETE FROM projects WHERE id = ?")) {
       const id = String(values[0] ?? "");
       const row = this.state.projects.get(id);
-      if (!row || row.created_by !== String(values[1] ?? "")) return resultHeader(0);
+      if (!row || (row.created_by !== String(values[1] ?? "") && !values[2]))
+        return resultHeader(0);
       return resultHeader(this.state.projects.delete(id) ? 1 : 0);
     }
 
     if (normalized.startsWith("SELECT * FROM requesters")) {
-      const hasSearch = normalized.includes("WHERE name LIKE ?");
+      const hasSearch = normalized.includes("name LIKE ?");
+      const hasOwner = normalized.includes("created_by = ?");
+      const searchIndex = Number(hasOwner);
       const search = hasSearch
-        ? String(values[0] ?? "")
+        ? String(values[searchIndex] ?? "")
             .replace(/%/g, "")
             .toLowerCase()
         : undefined;
-      const limit = Number(values[hasSearch ? 1 : 0] ?? 25);
-      const offset = Number(values[hasSearch ? 2 : 1] ?? 0);
+      const ownerId = hasOwner ? String(values[0] ?? "") : undefined;
+      const limitIndex = Number(hasOwner) + Number(hasSearch);
+      const limit = Number(values[limitIndex] ?? 25);
+      const offset = Number(values[limitIndex + 1] ?? 0);
       const rows = Array.from(this.state.requesters.values())
+        .filter((row) => (ownerId ? row.created_by === ownerId : true))
         .filter((row) => (search ? row.name.toLowerCase().includes(search) : true))
         .sort((a, b) => a.name.localeCompare(b.name))
         .slice(offset, offset + limit)
@@ -698,13 +733,18 @@ export class InMemoryMysqlPool {
     }
 
     if (normalized.startsWith("SELECT COUNT(*) AS total FROM requesters")) {
-      const search = normalized.includes("WHERE name LIKE ?")
-        ? String(values[0] ?? "")
+      const hasOwner = normalized.includes("created_by = ?");
+      const hasSearch = normalized.includes("name LIKE ?");
+      const ownerId = hasOwner ? String(values[0] ?? "") : undefined;
+      const search = hasSearch
+        ? String(values[Number(hasOwner)] ?? "")
             .replace(/%/g, "")
             .toLowerCase()
         : undefined;
-      const total = Array.from(this.state.requesters.values()).filter((row) =>
-        search ? row.name.toLowerCase().includes(search) : true,
+      const total = Array.from(this.state.requesters.values()).filter(
+        (row) =>
+          (ownerId ? row.created_by === ownerId : true) &&
+          (search ? row.name.toLowerCase().includes(search) : true),
       ).length;
       return rowsResult([{ total }]);
     }
@@ -743,22 +783,29 @@ export class InMemoryMysqlPool {
         "UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ?",
       )
     ) {
-      const [name, email, area, phone, notes, id] = values as [
+      const [name, email, area, phone, notes, id, userId, canManageAll] = values as [
         string,
         string | null,
         string | null,
         string | null,
         string | null,
         string,
+        string,
+        number | boolean,
       ];
       const row = this.state.requesters.get(id);
-      if (!row) return resultHeader(0);
+      if (!row || (row.created_by !== userId && !canManageAll)) return resultHeader(0);
       Object.assign(row, { name, email, area, phone, notes, updated_at: now() });
       return resultHeader(1);
     }
 
     if (normalized.startsWith("DELETE FROM requesters WHERE id = ?")) {
       const id = String(values[0] ?? "");
+      const row = this.state.requesters.get(id);
+      const canManageAll = Boolean(values[2]);
+      if (!row || (row.created_by !== String(values[1] ?? "") && !canManageAll)) {
+        return resultHeader(0);
+      }
       return resultHeader(this.state.requesters.delete(id) ? 1 : 0);
     }
 
@@ -1027,6 +1074,7 @@ export class InMemoryMysqlPool {
         notes,
         id,
         userId,
+        canManageAll,
       ] = values as [
         string,
         string | null,
@@ -1057,9 +1105,10 @@ export class InMemoryMysqlPool {
         string | null,
         string,
         string,
+        number | boolean,
       ];
       const row = this.state.activities.get(id);
-      if (!row || row.created_by !== userId) return resultHeader(0);
+      if (!row || (row.created_by !== userId && !canManageAll)) return resultHeader(0);
       Object.assign(row, {
         name,
         description,
@@ -1103,7 +1152,8 @@ export class InMemoryMysqlPool {
     if (normalized.startsWith("DELETE FROM activities WHERE id = ?")) {
       const id = String(values[0] ?? "");
       const row = this.state.activities.get(id);
-      if (!row || row.created_by !== String(values[1] ?? "")) return resultHeader(0);
+      if (!row || (row.created_by !== String(values[1] ?? "") && !values[2]))
+        return resultHeader(0);
       return resultHeader(this.state.activities.delete(id) ? 1 : 0);
     }
 
