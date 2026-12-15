@@ -81,7 +81,10 @@ function GoalsPage() {
     queryFn: getGoalsDashboard,
   });
   const { data: projects = [] } = useQuery({ queryKey: ["projects"], queryFn: listProjects });
-  const { data: activities = [] } = useQuery({ queryKey: ["activities"], queryFn: listActivities });
+  const { data: activities = [] } = useQuery({
+    queryKey: ["activities"],
+    queryFn: () => listActivities(),
+  });
   const upsert = useMutation({
     mutationFn: async (payload: GoalInput) => {
       const linkedPayload = { ...payload, owner_id: payload.owner_id ?? user?.id ?? null };
