@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
 import { Router, type Request, type Response } from "express";
-import type { Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
+import type { ExecuteValues, Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { savePrivateConfig } from "../config/store.js";
@@ -603,7 +603,7 @@ personalRouter.get("/notes", async (req, res, next) => {
     const auth = authOf(req);
     const search =
       typeof req.query.search === "string" ? req.query.search.trim().slice(0, 255) : "";
-    const values: unknown[] = [auth.userId];
+    const values: ExecuteValues[] = [auth.userId];
     let filter = "user_id = ?";
     if (search) {
       filter += " AND (title LIKE ? OR body LIKE ?)";
