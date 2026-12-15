@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [1.0.2](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.1...v1.0.2) (2026-12-15)
+
+
+### Refatoração
+
+* melhorar a lógica de salvamento de notas no JournalPage ([8192ceb](https://github.com/marcos-rts/atlas-work-management/commit/8192ceb477ccfe9dc7d2dfedfac88cc91e7b4861))
+
 ### [1.0.1](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.0...v1.0.1) (2026-12-15)
 
 
