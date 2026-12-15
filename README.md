@@ -76,22 +76,22 @@ npm run dev
 
 Acesse `http://localhost:5173`. A API aplica migrations ao iniciar e responde em `http://localhost:4000/api/health`. Também é possível iniciar sem banco configurado e usar `/install`; nesse caso, copie o código de instalação exibido no terminal da API.
 
-## Produção
+## Executar em uma VM privada
 
-O Atlas pode rodar diretamente em Node.js/npm em uma VPS. O guia explica como manter a API e o frontend ativos com PM2 e publicar o domínio com Caddy; também traz Docker Compose como alternativa.
+Para testar o Atlas em uma VM privada sem Docker, um único comando `npm start` inicia a API, a interface e o encaminhamento interno de `/api`. O PM2 mantém esse processo ativo. Esse modo usa HTTP e é indicado apenas para uma rede privada de teste.
 
 ```sh
 npm ci
 npm run build
 npm install --global pm2
-pm2 start ecosystem.config.cjs
+pm2 start npm --name atlas -- start
 pm2 startup
 pm2 save
 ```
 
-Consulte o [guia completo de deploy](docs/deployment/production.md) antes de publicar: ele cobre DNS, HTTPS, instalação inicial, primeiro administrador, GitHub App, e-mail, atualização e backups.
+Abra `http://IP_DA_VM:3000/install` e informe o código exibido em `pm2 logs atlas`. A porta 3000 precisa estar acessível na rede privada; as portas 3001 e 4000 ficam internas. Consulte o [guia de operação](docs/deployment/production.md) para atualização e backup.
 
-Se preferir containers, copie `.env.production.example` para `.env.production`, edite domínio e senhas, e rode `docker compose --env-file .env.production up -d --build`.
+Para uma implantação pública com HTTPS, use a opção Docker Compose documentada no guia, que inclui o proxy TLS. Não exponha o perfil PM2 de teste diretamente à internet. Para containers, copie `.env.production.example` para `.env.production`, edite domínio e senhas, e rode `docker compose --env-file .env.production up -d --build`.
 
 Não publique `.env.production`, `backend/.env`, logs de bootstrap ou backups do banco.
 
@@ -104,7 +104,7 @@ npm run build
 npm test
 ```
 
-O teste de integração usa o runner nativo do Node e adaptadores em memória. Para começar os servidores de produção fora do Docker, o frontend usa `npm start` e a API compilada usa `npm run backend:start`; configure o proxy para encaminhar `/api` à porta 4000.
+O teste de integração usa o runner nativo do Node e adaptadores em memória. `npm start` inicia a stack Node para teste privado; `npm run backend:start` continua disponível para executar a API isoladamente.
 
 ## Versionamento e releases
 
