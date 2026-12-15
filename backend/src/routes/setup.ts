@@ -79,6 +79,15 @@ async function initializeSchema(connection: mysql.Connection, database: string) 
     .filter((file) => /^\d+.*\.sql$/i.test(file))
     .sort((left, right) => left.localeCompare(right, "en"));
 
+  // The old filenames were already recorded in deployed databases. Keep these
+  // aliases so renumbering the files never replays a non-idempotent migration.
+  const legacyMigrationNames: Record<string, string> = {
+    "003_goals.sql": "002_goals.sql",
+    "004_activity_catalogs.sql": "003_activity_catalogs.sql",
+    "005_sharing_and_project_tags.sql": "004_sharing_and_project_tags.sql",
+    "006_user_security.sql": "005_user_security.sql",
+  };
+
   await connection.query(`
     CREATE TABLE IF NOT EXISTS atlas_schema_migrations (
       filename VARCHAR(255) PRIMARY KEY,
@@ -88,8 +97,8 @@ async function initializeSchema(connection: mysql.Connection, database: string) 
 
   for (const filename of migrationFiles) {
     const [appliedRows] = await connection.execute<mysql.RowDataPacket[]>(
-      "SELECT filename FROM atlas_schema_migrations WHERE filename = ?",
-      [filename],
+      "SELECT filename FROM atlas_schema_migrations WHERE filename IN (?, ?)",
+      [filename, legacyMigrationNames[filename] ?? filename],
     );
     if (appliedRows.length) continue;
 
