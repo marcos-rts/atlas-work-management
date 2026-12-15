@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, getAllPages } from "./client";
 
 export type Goal = {
   id: string;
@@ -32,7 +32,6 @@ export type GoalInput = Omit<
   | "created_at"
   | "updated_at"
 >;
-type ListResponse = { data: Goal[]; total: number };
 export type GoalsDashboard = {
   total: number;
   average_progress: number;
@@ -45,7 +44,7 @@ export type GoalsDashboard = {
 };
 
 export async function listGoals() {
-  return (await api.get<ListResponse>("/api/goals", { limit: 100, offset: 0 })).data;
+  return getAllPages<Goal>("/api/goals");
 }
 export async function createGoal(payload: GoalInput) {
   return api.post<{ id: string }>("/api/goals", payload);

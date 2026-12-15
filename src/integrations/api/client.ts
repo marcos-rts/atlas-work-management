@@ -152,6 +152,25 @@ export async function requestVoid(
   }
 }
 
+export async function getAllPages<T>(
+  path: string,
+  query: Record<string, string | number | boolean | null | undefined> = {},
+) {
+  const limit = 100;
+  const rows: T[] = [];
+  let offset = 0;
+
+  while (true) {
+    const page = await requestJson<{ data: T[]; total: number }>(path, {
+      method: "GET",
+      query: { ...query, limit, offset },
+    });
+    rows.push(...page.data);
+    offset += page.data.length;
+    if (page.data.length < limit || offset >= page.total) return rows;
+  }
+}
+
 export const api = {
   baseUrl: API_BASE_URL,
   get: <T>(path: string, query?: Record<string, string | number | boolean | null | undefined>) =>
