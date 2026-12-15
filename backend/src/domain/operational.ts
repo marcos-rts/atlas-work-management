@@ -116,6 +116,23 @@ function computeOperationalFacts(activity: ActivityRow) {
   };
 }
 
+export async function canAccessActivity(
+  pool: Pool,
+  activityId: string,
+  userId: string,
+  userEmail: string,
+  canManageAll = false,
+) {
+  const rows = await queryRows<{ allowed: number }>(
+    pool,
+    canManageAll
+      ? "SELECT 1 AS allowed FROM activities WHERE id = ? LIMIT 1"
+      : "SELECT 1 AS allowed FROM activities WHERE id = ? AND (created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))) LIMIT 1",
+    canManageAll ? [activityId] : [activityId, userId, userId, userEmail],
+  );
+  return rows.length > 0;
+}
+
 export type OperationalAttentionItem = {
   id: string;
   name: string;
@@ -166,11 +183,14 @@ export async function listOperationalAttention(
   userId: string,
   userEmail: string,
   limit = 8,
+  canManageAll = false,
 ) {
   const activities = await queryRows<ActivityRow>(
     pool,
-    "SELECT * FROM activities WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) ORDER BY priority_score DESC, created_at DESC LIMIT ?",
-    [userId, userId, userEmail, limit * 4],
+    canManageAll
+      ? "SELECT * FROM activities ORDER BY priority_score DESC, created_at DESC LIMIT ?"
+      : "SELECT * FROM activities WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) ORDER BY priority_score DESC, created_at DESC LIMIT ?",
+    canManageAll ? [limit * 4] : [userId, userId, userEmail, limit * 4],
   );
 
   const data = activities

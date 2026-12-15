@@ -110,11 +110,14 @@ export async function listProjects(
   params: ListProjectsQuery,
   userId: string,
   userEmail: string,
+  canManageAll = false,
 ) {
-  const where: string[] = [
-    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
-  ];
-  const values: unknown[] = [userId, userId, userEmail];
+  const where: string[] = canManageAll
+    ? []
+    : [
+        "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+      ];
+  const values: unknown[] = canManageAll ? [] : [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -180,13 +183,19 @@ export async function createProject(pool: Pool, input: ProjectInput, createdBy: 
   return id;
 }
 
-export async function updateProject(pool: Pool, id: string, input: ProjectInput, userId: string) {
+export async function updateProject(
+  pool: Pool,
+  id: string,
+  input: ProjectInput,
+  userId: string,
+  canManageAll = false,
+) {
   const [result] = await execute(
     pool,
     `UPDATE projects SET
       name = ?, description = ?, project_type = ?, parent_id = ?, owner_id = ?, status = ?,
       start_date = ?, end_date_planned = ?, end_date_actual = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, tags = ?, shared_with = ?, notes = ?
-    WHERE id = ? AND created_by = ?`,
+    WHERE id = ? AND (created_by = ? OR ? = 1)`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -209,22 +218,29 @@ export async function updateProject(pool: Pool, id: string, input: ProjectInput,
       input.notes ?? null,
       id,
       userId,
+      canManageAll ? 1 : 0,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteProject(pool: Pool, id: string, userId: string) {
-  const [result] = await execute(pool, "DELETE FROM projects WHERE id = ? AND created_by = ?", [
-    id,
-    userId,
-  ]);
+export async function deleteProject(pool: Pool, id: string, userId: string, canManageAll = false) {
+  const [result] = await execute(
+    pool,
+    "DELETE FROM projects WHERE id = ? AND (created_by = ? OR ? = 1)",
+    [id, userId, canManageAll ? 1 : 0],
+  );
   return result.affectedRows;
 }
 
-export async function listRequesters(pool: Pool, params: ListRequestersQuery) {
-  const where: string[] = [];
-  const values: unknown[] = [];
+export async function listRequesters(
+  pool: Pool,
+  params: ListRequestersQuery,
+  userId: string,
+  canManageAll = false,
+) {
+  const where: string[] = canManageAll ? [] : ["created_by = ?"];
+  const values: unknown[] = canManageAll ? [] : [userId];
 
   if (params.search) {
     where.push("name LIKE ?");
@@ -265,10 +281,16 @@ export async function createRequester(pool: Pool, input: RequesterInput, created
   return id;
 }
 
-export async function updateRequester(pool: Pool, id: string, input: RequesterInput) {
+export async function updateRequester(
+  pool: Pool,
+  id: string,
+  input: RequesterInput,
+  userId: string,
+  canManageAll = false,
+) {
   const [result] = await execute(
     pool,
-    `UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ?`,
+    `UPDATE requesters SET name = ?, email = ?, area = ?, phone = ?, notes = ? WHERE id = ? AND (created_by = ? OR ? = 1)`,
     [
       input.name ?? null,
       input.email ?? null,
@@ -276,13 +298,24 @@ export async function updateRequester(pool: Pool, id: string, input: RequesterIn
       input.phone ?? null,
       input.notes ?? null,
       id,
+      userId,
+      canManageAll ? 1 : 0,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteRequester(pool: Pool, id: string) {
-  const [result] = await execute(pool, "DELETE FROM requesters WHERE id = ?", [id]);
+export async function deleteRequester(
+  pool: Pool,
+  id: string,
+  userId: string,
+  canManageAll = false,
+) {
+  const [result] = await execute(
+    pool,
+    "DELETE FROM requesters WHERE id = ? AND (created_by = ? OR ? = 1)",
+    [id, userId, canManageAll ? 1 : 0],
+  );
   return result.affectedRows;
 }
 
@@ -291,11 +324,14 @@ export async function listActivities(
   params: ListActivitiesQuery,
   userId: string,
   userEmail: string,
+  canManageAll = false,
 ) {
-  const where: string[] = [
-    "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
-  ];
-  const values: unknown[] = [userId, userId, userEmail];
+  const where: string[] = canManageAll
+    ? []
+    : [
+        "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+      ];
+  const values: unknown[] = canManageAll ? [] : [userId, userId, userEmail];
 
   if (params.status) {
     where.push("status = ?");
@@ -421,7 +457,13 @@ export async function createActivity(pool: Pool, input: ActivityInput, createdBy
   return id;
 }
 
-export async function updateActivity(pool: Pool, id: string, input: ActivityInput, userId: string) {
+export async function updateActivity(
+  pool: Pool,
+  id: string,
+  input: ActivityInput,
+  userId: string,
+  canManageAll = false,
+) {
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
     : [];
@@ -448,7 +490,7 @@ export async function updateActivity(pool: Pool, id: string, input: ActivityInpu
       start_at = ?, due_at = ?, completed_at = ?, estimated_hours = ?, spent_hours = ?, priority = ?, urgency = ?, impact = ?,
       project_id = ?, requester_id = ?, assignee_id = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, github_issue_number = ?,
       github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, shared_with = ?, notes = ?
-    WHERE id = ? AND created_by = ?`,
+    WHERE id = ? AND (created_by = ? OR ? = 1)`,
     [
       input.name ?? null,
       input.description ?? null,
@@ -480,16 +522,18 @@ export async function updateActivity(pool: Pool, id: string, input: ActivityInpu
       input.notes ?? null,
       id,
       userId,
+      canManageAll ? 1 : 0,
     ],
   );
   return result.affectedRows;
 }
 
-export async function deleteActivity(pool: Pool, id: string, userId: string) {
-  const [result] = await execute(pool, "DELETE FROM activities WHERE id = ? AND created_by = ?", [
-    id,
-    userId,
-  ]);
+export async function deleteActivity(pool: Pool, id: string, userId: string, canManageAll = false) {
+  const [result] = await execute(
+    pool,
+    "DELETE FROM activities WHERE id = ? AND (created_by = ? OR ? = 1)",
+    [id, userId, canManageAll ? 1 : 0],
+  );
   return result.affectedRows;
 }
 
@@ -497,7 +541,12 @@ export async function getDashboardSummary(
   pool: Pool,
   userId: string,
   userEmail: string,
+  canManageAll = false,
 ): Promise<DashboardSummary> {
+  const activityScope = canManageAll
+    ? ""
+    : "WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))";
+  const scopeValues = canManageAll ? [] : [userId, userId, userEmail];
   const activityRows = await queryRows<{
     total?: number;
     abertas?: number;
@@ -512,9 +561,8 @@ export async function getDashboardSummary(
       SUM(CASE WHEN status IN ('em_desenvolvimento', 'em_homologacao') THEN 1 ELSE 0 END) AS em_andamento,
       SUM(CASE WHEN status = 'concluida' THEN 1 ELSE 0 END) AS concluidas,
       SUM(CASE WHEN due_at IS NOT NULL AND due_at < NOW() AND status <> 'concluida' THEN 1 ELSE 0 END) AS atrasadas
-    FROM activities
-    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
-    [userId, userId, userEmail],
+    FROM activities ${activityScope}`,
+    scopeValues,
   );
 
   const projectRows = await queryRows<{
@@ -527,9 +575,8 @@ export async function getDashboardSummary(
       COUNT(*) AS total,
       SUM(CASE WHEN status IN ('planejado', 'em_andamento', 'pausado') THEN 1 ELSE 0 END) AS ativos,
       SUM(CASE WHEN status = 'concluido' THEN 1 ELSE 0 END) AS concluidos
-    FROM projects
-    WHERE created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?))`,
-    [userId, userId, userEmail],
+    FROM projects ${activityScope}`,
+    scopeValues,
   );
 
   return {
