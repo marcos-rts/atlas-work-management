@@ -3,11 +3,19 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25",
+    "npm": ">=11.21.3 <12"
+  },
+  "packageManager": "npm@11.21.3",
   "scripts": {
     "frontend:dev": "vite dev",
     "frontend:build": "vite build",
     "frontend:build:dev": "vite build --mode development",
     "frontend:preview": "vite preview",
+    "frontend:typecheck": "tsc --noEmit -p tsconfig.json",
+    "backend:typecheck": "tsc --noEmit -p backend/tsconfig.json",
+    "typecheck": "npm run frontend:typecheck && npm run backend:typecheck",
     "lint": "eslint .",
     "release": "standard-version",
     "format": "prettier --write .",
@@ -18,7 +26,7 @@
     "backend:dev": "tsx watch backend/src/index.ts",
     "backend:build": "tsc -p backend/tsconfig.json",
     "backend:start": "node backend/dist/index.js",
-    "test:integration": "NODE_ENV=test node --test --import tsx backend/tests/integration.test.ts",
+    "test:integration": "node --import ./backend/tests/set-test-env.js --test --test-concurrency=1 --import tsx backend/tests/integration.test.ts",
     "test": "npm run test:integration"
   },
   "dependencies": {
@@ -116,5 +124,10 @@
   "version": "0.2.3",
   "gitHooks": {
     "commit-msg": "standard-commithook"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.1": true,
+    "esbuild@0.27.7": true
   }
 }
