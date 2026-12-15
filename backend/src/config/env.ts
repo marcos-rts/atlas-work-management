@@ -21,6 +21,9 @@ if (process.env.NODE_ENV !== "test" && existsSync(configPath)) {
     "CORS_ORIGIN",
     "SESSION_COOKIE_NAME",
     "ACCESS_TOKEN_TTL",
+    "RESEND_API_KEY",
+    "MAIL_FROM",
+    "PUBLIC_APP_URL",
   ]) {
     const value = savedConfig[key];
     if (process.env[key] === undefined && typeof value === "string") {
@@ -37,6 +40,9 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16).optional(),
   SESSION_COOKIE_NAME: z.string().default("atlas_session"),
   ACCESS_TOKEN_TTL: z.string().default("7d"),
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
+  PUBLIC_APP_URL: z.string().url().optional(),
 });
 
 const parsed = envSchema.parse(process.env);
