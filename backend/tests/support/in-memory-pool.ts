@@ -934,6 +934,17 @@ export class InMemoryMysqlPool {
     }
 
     if (normalized.startsWith("INSERT INTO activities (")) {
+      const insert = /^INSERT INTO activities \(([^)]+)\) VALUES \(([^)]+)\)$/.exec(normalized);
+      if (!insert) throw new Error(`Unsupported activity INSERT: ${normalized}`);
+
+      const columnCount = insert[1].split(",").length;
+      const placeholderCount = (insert[2].match(/\?/g) ?? []).length;
+      if (columnCount !== placeholderCount || placeholderCount !== values.length) {
+        throw new Error(
+          `Activity INSERT has ${columnCount} columns, ${placeholderCount} placeholders and ${values.length} parameters`,
+        );
+      }
+
       const [
         id,
         name,
