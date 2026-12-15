@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     if (typeof window === "undefined") return;
     const user = await getCurrentUser();
-    if (user) throw redirect({ to: "/dashboard" });
+    if (user) throw redirect({ to: "/activities" });
   },
   component: Landing,
 });

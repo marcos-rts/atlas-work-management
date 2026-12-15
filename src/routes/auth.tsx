@@ -44,7 +44,7 @@ function AuthPage() {
       })
       .catch(() => setBootstrapRequired(false));
     getCurrentUser().then((user) => {
-      if (user) navigate({ to: "/dashboard" });
+      if (user) navigate({ to: "/activities" });
     });
   }, [navigate]);
 
@@ -58,7 +58,7 @@ function AuthPage() {
       const user = await signIn({ email, password });
       queryClient.setQueryData(["auth", "me"], user);
       toast.success("Bem-vindo de volta!");
-      navigate({ to: "/dashboard" });
+      navigate({ to: "/activities" });
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, "Erro ao entrar"));
     } finally {
