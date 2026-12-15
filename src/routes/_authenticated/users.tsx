@@ -9,6 +9,7 @@ import {
   updateEmailConfig,
   updateManagedUser,
 } from "@/integrations/api/auth";
+import { getGithubAppConfig, updateGithubAppConfig } from "@/integrations/api/personal";
 import { getErrorMessage } from "@/lib/error-message";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,11 +31,16 @@ function UsersPage() {
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [savingEmailConfig, setSavingEmailConfig] = useState(false);
+  const [savingGithubConfig, setSavingGithubConfig] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["managed-users"],
     queryFn: listManagedUsers,
   });
   const { data: emailConfig } = useQuery({ queryKey: ["email-config"], queryFn: getEmailConfig });
+  const { data: githubAppConfig } = useQuery({
+    queryKey: ["github-app-config"],
+    queryFn: getGithubAppConfig,
+  });
   const users = data?.data ?? [];
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -77,6 +83,27 @@ function UsersPage() {
       toast.error(getErrorMessage(error, "Não foi possível salvar o e-mail."));
     } finally {
       setSavingEmailConfig(false);
+    }
+  }
+
+  async function handleGithubAppConfig(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    setSavingGithubConfig(true);
+    try {
+      await updateGithubAppConfig({
+        client_id: String(form.get("github_client_id") ?? "").trim(),
+        client_secret: String(form.get("github_client_secret") ?? "").trim() || undefined,
+        redirect_uri: String(form.get("github_redirect_uri") ?? "").trim(),
+      });
+      await queryClient.invalidateQueries({ queryKey: ["github-app-config"] });
+      formElement.reset();
+      toast.success("Configuração do GitHub App salva no servidor.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Não foi possível salvar a configuração do GitHub."));
+    } finally {
+      setSavingGithubConfig(false);
     }
   }
 
@@ -221,6 +248,68 @@ function UsersPage() {
               </table>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>GitHub pessoal</CardTitle>
+          <CardDescription>
+            Configure a GitHub App usada para que cada pessoa conecte a própria conta. O segredo fica no servidor; tokens e itens do GitHub ficam isolados por usuário.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-md border bg-muted/30 p-3 text-sm text-muted-foreground">
+            Crie uma GitHub App com permissão de leitura para Metadata, Issues e Pull requests. Use a URL de retorno abaixo no campo Callback URL da App.
+          </div>
+          <form
+            key={`${githubAppConfig?.client_id ?? ""}:${githubAppConfig?.redirect_uri ?? ""}`}
+            onSubmit={handleGithubAppConfig}
+            className="grid gap-4 md:grid-cols-2"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="github_client_id">Client ID</Label>
+              <Input
+                id="github_client_id"
+                name="github_client_id"
+                required
+                maxLength={255}
+                defaultValue={githubAppConfig?.client_id}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="github_client_secret">Client secret</Label>
+              <Input
+                id="github_client_secret"
+                name="github_client_secret"
+                type="password"
+                required={!githubAppConfig?.client_secret_configured}
+                minLength={1}
+                maxLength={500}
+                placeholder={githubAppConfig?.client_secret_configured ? "Já salvo; deixe em branco para manter" : "Client secret da GitHub App"}
+                autoComplete="new-password"
+              />
+            </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="github_redirect_uri">Callback URL</Label>
+              <Input
+                id="github_redirect_uri"
+                name="github_redirect_uri"
+                type="url"
+                required
+                maxLength={500}
+                defaultValue={githubAppConfig?.redirect_uri}
+                placeholder="https://atlas.exemplo.com/api/github/callback"
+              />
+            </div>
+            <Button type="submit" className="md:col-span-2" disabled={savingGithubConfig}>
+              {savingGithubConfig ? "Salvando…" : "Salvar integração GitHub"}
+            </Button>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            A configuração é global; cada usuário precisa autorizar sua conta separadamente. A tela GitHub do Atlas só consulta Issues e PRs, sem criar nem alterar conteúdo.
+          </p>
         </CardContent>
       </Card>
 

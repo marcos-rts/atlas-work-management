@@ -20,7 +20,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -194,9 +196,12 @@ function ProjectsPage() {
               Novo projeto
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? "Editar projeto" : "Novo projeto"}</DialogTitle>
+              <DialogDescription>
+                {editing ? "Atualize as informações do projeto." : "Informe o nome e os dados principais para começar."}
+              </DialogDescription>
             </DialogHeader>
             <ProjectForm
               key={editing?.id ?? "new"}
@@ -448,6 +453,9 @@ function ProjectForm({
           </Select>
         </div>
       </div>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Mais opções do projeto</summary>
+        <div className="space-y-3 pb-3">
       <div>
         <Label>Projeto pai</Label>
         <Select
@@ -546,7 +554,12 @@ function ProjectForm({
           onChange={(e) => setForm({ ...form, notes: e.target.value })}
         />
       </div>
-      <DialogFooter>
+        </div>
+      </details>
+      <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">Cancelar</Button>
+        </DialogClose>
         <Button type="submit" disabled={loading}>
           {initial ? "Salvar" : "Criar"}
         </Button>

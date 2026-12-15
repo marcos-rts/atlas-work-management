@@ -16,7 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -107,6 +109,9 @@ function RequestersPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{editing ? "Editar" : "Novo"} solicitante</DialogTitle>
+              <DialogDescription>
+                {editing ? "Atualize os dados de contato." : "Cadastre a pessoa que solicita as atividades."}
+              </DialogDescription>
             </DialogHeader>
             <RequesterForm
               key={editing?.id ?? "new"}
@@ -234,15 +239,21 @@ function RequesterForm({
         <Label>Área</Label>
         <Input value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
       </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea
-          rows={2}
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-      </div>
-      <DialogFooter>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Observações</summary>
+        <div className="pb-3">
+          <Textarea
+            rows={2}
+            value={form.notes}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            aria-label="Observações"
+          />
+        </div>
+      </details>
+      <DialogFooter className="sticky bottom-0 z-10 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">Cancelar</Button>
+        </DialogClose>
         <Button type="submit" disabled={loading}>
           Salvar
         </Button>

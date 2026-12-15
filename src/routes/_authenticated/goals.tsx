@@ -27,7 +27,9 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -132,9 +134,12 @@ function GoalsPage() {
               Nova meta
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{editing ? "Editar meta" : "Nova meta"}</DialogTitle>
+              <DialogDescription>
+                Defina o que precisa ser alcançado, quanto e até quando.
+              </DialogDescription>
             </DialogHeader>
             <GoalForm
               key={editing?.id ?? "new"}
@@ -439,7 +444,9 @@ function GoalForm({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Vincular a projeto ou atividade</summary>
+      <div className="grid gap-3 pb-3 sm:grid-cols-2">
         <div>
           <Label>Projeto</Label>
           <Select
@@ -479,13 +486,25 @@ function GoalForm({
           </Select>
         </div>
       </div>
-      <div>
-        <Label>Observações</Label>
-        <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} />
+      </details>
+      <details className="rounded-md border px-3">
+        <summary className="cursor-pointer py-3 text-sm font-medium">Observações</summary>
+        <div className="pb-3">
+          <Textarea
+            value={form.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            aria-label="Observações"
+          />
+        </div>
+      </details>
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">Cancelar</Button>
+        </DialogClose>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Salvando..." : "Salvar meta"}
+        </Button>
       </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Salvando..." : "Salvar meta"}
-      </Button>
     </form>
   );
 }

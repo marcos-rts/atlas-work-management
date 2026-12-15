@@ -18,7 +18,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -111,6 +113,9 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
               <DialogTitle>
                 {editing ? `Editar ${title.toLowerCase()}` : `Nova ${title.toLowerCase()}`}
               </DialogTitle>
+              <DialogDescription>
+                Cadastre um nome claro para facilitar a classificação das atividades.
+              </DialogDescription>
             </DialogHeader>
             <CatalogForm
               key={editing?.id ?? "new"}
@@ -201,9 +206,14 @@ function CatalogForm({
         <Label>Descrição</Label>
         <Textarea value={description} onChange={(event) => setDescription(event.target.value)} />
       </div>
-      <Button type="submit" disabled={loading}>
-        {loading ? "Salvando..." : "Salvar"}
-      </Button>
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background/95 pt-3 pb-1 backdrop-blur">
+        <DialogClose asChild>
+          <Button type="button" variant="outline">Cancelar</Button>
+        </DialogClose>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Salvando..." : "Salvar"}
+        </Button>
+      </div>
     </form>
   );
 }
