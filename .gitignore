@@ -30,3 +30,6 @@ dist-ssr
 # Backend
 backend/dist
 backend/.env
+.env.production
+.env.production.*
+!.env.production.example
