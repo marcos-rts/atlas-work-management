@@ -225,3 +225,13 @@ Fixar versão Node (`.nvmrc`/`engines`) e escolher lockfile/gestor são próximo
 ## Conclusão
 
 O Atlas já tem base independente significativa e o caminho Express/HTTP não depende operacionalmente de Supabase. Persistência e deploy estão parcialmente preparados, mas autorização, gestão de usuários, recuperação em produção e operação das migrations impedem recomendação de produção. A primeira prioridade é tornar builds/testes reproduzíveis e fechar controles críticos. `origin/develop` merece revisão pela evolução concreta do modelo de metas.
+
+## Adendo — Etapa 3 (15/12/2026)
+
+Este adendo atualiza as recomendações acima com o estado observado na branch `develop` em 15/12/2026:
+
+- A branch atual é `develop` (`3cb3225`); não há ref local `origin/develop`. `main...develop` inclui as mudanças anteriores de instalação, migrations e segurança. A revisão desta etapa não integrou branches nem alterou `main`.
+- Os nomes ativos de migrations agora têm prefixos sequenciais únicos de `001` a `006`. O runner conhece os nomes antigos `002_goals.sql`, `003_activity_catalogs.sql`, `004_sharing_and_project_tags.sql` e `005_user_security.sql` ao consultar o ledger. Bancos que já as aplicaram não devem executá-las novamente após a renomeação.
+- npm `11.21.3` e Node `24.24.0` são a configuração suportada. `package-lock.json` é o único lockfile e `.npmrc` ativa `engine-strict`; os arquivos de lock/configuração Bun foram removidos depois de confirmar que o runtime e os workflows não os referenciam. Os comandos de release documentados usam npm.
+- A documentação do README e do inventário foi atualizada para refletir o padrão de dependências e os nomes compatíveis das migrations.
+- A revisão de estrutura não executou suíte de testes nem aplicou migrations a um banco real. A compatibilidade dos aliases deve ser coberta por validação de upgrade antes de operação em produção.

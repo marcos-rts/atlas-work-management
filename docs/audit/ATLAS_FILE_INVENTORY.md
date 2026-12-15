@@ -39,10 +39,11 @@
 | `backend/tests/integration.test.ts` | Testes HTTP com pool em memória | B | Preservar e executar em CI; adicionar banco real, RBAC e segurança. |
 | `backend/tests/support/in-memory-pool.ts` | Dublê do pool SQL | B | Manter com testes; não prova compatibilidade SQL real. |
 | `backend/migrations/001_init.sql` | Schema inicial e autenticação | A/E | Preservar; executar após estabelecer processo versionado. |
-| `backend/migrations/002_activity_events.sql` | Eventos/histórico | A | Preservar; considerar FKs e resolver ordenação. |
-| `backend/migrations/002_goals.sql` | Schema de metas | A/E | Preservar; prefixo duplicado impede ordenação robusta sem convenção. |
-| `backend/migrations/003_activity_catalogs.sql` | Categorias e tipos | A | Preservar; incluir tracking e teste de upgrade. |
-| `backend/migrations/004_sharing_and_project_tags.sql` | Tags/compartilhamento JSON | A | Preservar; testar JSON em MySQL/MariaDB alvo. |
+| `backend/migrations/002_activity_events.sql` | Eventos/histórico | A | Preservar; ordem explícita pelo prefixo único. |
+| `backend/migrations/003_goals.sql` | Schema de metas (antigo `002_goals.sql`) | A/E | Preservar; runner reconhece o nome legado no tracking. |
+| `backend/migrations/004_activity_catalogs.sql` | Categorias e tipos (antigo `003_activity_catalogs.sql`) | A | Preservar; runner reconhece o nome legado no tracking. |
+| `backend/migrations/005_sharing_and_project_tags.sql` | Tags/compartilhamento JSON (antigo `004_sharing_and_project_tags.sql`) | A | Preservar; runner reconhece o nome legado no tracking. |
+| `backend/migrations/006_user_security.sql` | Estado ativo de usuários (antigo `005_user_security.sql`) | A | Preservar; runner reconhece o nome legado no tracking. |
 | `backend/schema.sql` | Schema consolidado alternativo (`origin/develop`) | B | Comparar com migrations antes de qualquer uso. |
 | `backend/migrations/003_goal_links.sql` | Evolução de vínculos de metas (`origin/develop`) | B | Avaliar migration de upgrade e preservação dos dados. |
 | `backend/.env.example` | Exemplo de ambiente da API | B | Manter sem segredos; documentar variáveis obrigatórias. |
@@ -50,8 +51,8 @@
 | `package.json` | Scripts, dependências e release | A/E | Preservar; declarar Node/engines e separar responsabilidades. |
 | `.nvmrc` | Versão Node fixada em 24.24.0 | A | Manter em sincronia com `engines` e CI. |
 | `backend/tests/set-test-env.js` | Define `NODE_ENV=test` como preload multiplataforma do runner | A (testes) | Manter; o teste serializa casos porque compartilham o pool em memória. |
-| `package-lock.json` | Lock npm | A, se npm padrão | Manter se npm for gestor escolhido. |
-| `bun.lock`, `bunfig.toml` | Lock/config Bun | D/B | Confirmar CI/equipe e adotar uma fonte reproduzível. |
+| `package-lock.json` | Lock npm | A | Único lockfile; `npm ci` instala a árvore reproduzível. |
+| `.npmrc` | Política npm | A | `engine-strict=true` aplica as versões fixadas. |
 | `vite.config.ts`, `components.json`, `eslint.config.js` | Tooling Vite/TanStack, shadcn e lint | A/C | Preservar; Lovable ainda fornece plugins do Vite. |
 | `.lovable/project.json` | Metadata da origem Lovable | C/D | Confirmar uso pelo tooling antes de arquivar/remover. |
 | `supabase/config.toml`, `supabase/migrations/` | Schema e config PostgreSQL/Supabase antigo | C | Referência de migração; incompatível com execução MySQL. |
@@ -76,4 +77,11 @@
 | `src/` | Aplicação web React/TanStack | A | Validar build e operação SSR. |
 | `supabase/` | Legado PostgreSQL/RLS | C | Referência, não runtime MySQL. |
 
-**Limite da classificação:** imports dinâmicos, rotas por arquivo, arquivos gerados, scripts, plugins e convenções de runtime impedem inferir inutilidade apenas por busca direta. Nenhum arquivo original foi removido ou alterado.
+**Limite da classificação:** imports dinâmicos, rotas por arquivo, arquivos gerados, scripts, plugins e convenções de runtime impedem inferir inutilidade apenas por busca direta. Nesta etapa, somente os arquivos do gerenciador Bun foram removidos após confirmar o npm como padrão.
+
+## Revisão da Etapa 3 (15/12/2026)
+
+- `develop` é a branch atual (`3cb3225`) e não existe referência `origin/develop` local. A comparação disponível é `main...develop`; as mudanças de instalação, runner e segurança já estão nesta branch. Nenhuma integração com `main` foi feita.
+- O prefixo repetido `002` foi removido dos nomes ativos. O runner mantém aliases para os quatro nomes anteriores no ledger `atlas_schema_migrations`, impedindo que bancos existentes reapliquem migrations não idempotentes.
+- npm `11.21.3` é o único gerenciador declarado; `.nvmrc` fixa Node `24.24.0`, `.npmrc` exige respeito aos engines e `package-lock.json` é o único lockfile.
+- `bun.lock` e `bunfig.toml` foram removidos após confirmar que não há workflow ou comando de runtime que os use; a configuração de release também passou a usar apenas npm.
