@@ -1,9 +1,32 @@
 import dotenv from "dotenv";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 
 if (process.env.NODE_ENV !== "test") {
   dotenv.config({ path: "backend/.env" });
   dotenv.config();
+}
+
+const configPath = resolve(
+  process.env.ATLAS_CONFIG_PATH || join(homedir(), ".atlas", "config.cfg"),
+);
+
+if (process.env.NODE_ENV !== "test" && existsSync(configPath)) {
+  const savedConfig = JSON.parse(readFileSync(configPath, "utf8")) as Record<string, unknown>;
+  for (const key of [
+    "DATABASE_URL",
+    "JWT_SECRET",
+    "CORS_ORIGIN",
+    "SESSION_COOKIE_NAME",
+    "ACCESS_TOKEN_TTL",
+  ]) {
+    const value = savedConfig[key];
+    if (process.env[key] === undefined && typeof value === "string") {
+      process.env[key] = value;
+    }
+  }
 }
 
 const envSchema = z.object({
@@ -29,14 +52,17 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "http://127.0.0.1:8080",
   "http://localhost:8081",
   "http://127.0.0.1:8081",
-]
-  ;
-
+];
 export const env = {
   ...parsed,
+  CONFIG_PATH: configPath,
   ALLOWED_ORIGINS: parsed.CORS_ORIGIN
     ? parsed.CORS_ORIGIN.split(",")
         .map((origin) => origin.trim())
         .filter(Boolean)
     : DEFAULT_ALLOWED_ORIGINS,
 };
+
+export function setDatabaseUrl(databaseUrl: string) {
+  env.DATABASE_URL = databaseUrl;
+}
