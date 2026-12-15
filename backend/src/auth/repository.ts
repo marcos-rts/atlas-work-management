@@ -58,10 +58,61 @@ export async function findUserById(pool: DbSession, userId: string) {
   return rows[0] ?? null;
 }
 
+export async function countAdministrators(pool: DbSession) {
+  const [rows] = await pool.execute<(RowDataPacket & { total: number })[]>(
+    "SELECT COUNT(*) AS total FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.role = 'admin' AND u.is_active = 1",
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function countOtherAdministrators(pool: DbSession, excludedUserId: string) {
+  const [rows] = await pool.execute<(RowDataPacket & { total: number })[]>(
+    "SELECT COUNT(*) AS total FROM user_roles ur JOIN users u ON u.id = ur.user_id WHERE ur.role = 'admin' AND u.is_active = 1 AND u.id <> ?",
+    [excludedUserId],
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function listManagedUsers(pool: DbSession) {
+  const [rows] = await pool.execute<
+    (RowDataPacket & {
+      id: string;
+      email: string;
+      full_name: string | null;
+      is_active: number | boolean;
+      roles: string | null;
+    })[]
+  >(
+    "SELECT u.id, u.email, u.full_name, u.is_active, GROUP_CONCAT(ur.role ORDER BY ur.role) AS roles FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id GROUP BY u.id ORDER BY u.created_at DESC",
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    email: row.email,
+    full_name: row.full_name,
+    is_active: Boolean(row.is_active),
+    roles: row.roles ? row.roles.split(",") : [],
+  }));
+}
+
+export async function replaceUserRole(pool: DbSession, userId: string, role: AppRole) {
+  await pool.execute<ResultSetHeader>("DELETE FROM user_roles WHERE user_id = ?", [userId]);
+  await pool.execute<ResultSetHeader>("INSERT INTO user_roles (user_id, role) VALUES (?, ?)", [
+    userId,
+    role,
+  ]);
+}
+
+export async function setUserActive(pool: DbSession, userId: string, active: boolean) {
+  await pool.execute<ResultSetHeader>("UPDATE users SET is_active = ? WHERE id = ?", [
+    active ? 1 : 0,
+    userId,
+  ]);
+}
+
 export async function listUsers(pool: DbSession, currentUserId: string, search = "") {
   const term = "%" + search.trim() + "%";
   const [rows] = await pool.execute<UserProfileRow[]>(
-    "SELECT id, email, full_name, avatar_url, area, phone FROM users WHERE id <> ? AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name ASC, email ASC LIMIT 100",
+    "SELECT id, email, full_name, avatar_url, area, phone FROM users WHERE id <> ? AND is_active = 1 AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name ASC, email ASC LIMIT 100",
     [currentUserId, term, term],
   );
   return rows;
@@ -102,6 +153,7 @@ export async function createUserWithProfileAndRole(
     email: string;
     passwordHash: string;
     fullName: string;
+    role?: AppRole;
   },
 ) {
   const userId = randomUUID();
@@ -116,10 +168,10 @@ export async function createUserWithProfileAndRole(
     input.fullName,
   ]);
 
-  await pool.execute<ResultSetHeader>(
-    "INSERT INTO user_roles (user_id, role) VALUES (?, 'usuario')",
-    [userId],
-  );
+  await pool.execute<ResultSetHeader>("INSERT INTO user_roles (user_id, role) VALUES (?, ?)", [
+    userId,
+    input.role ?? "usuario",
+  ]);
 
   return userId;
 }
@@ -155,10 +207,34 @@ export async function createPasswordReset(
   return resetId;
 }
 
+export async function findUserAuthStatus(pool: DbSession, userId: string) {
+  const [rows] = await pool.execute<(RowDataPacket & { is_active: number | boolean })[]>(
+    "SELECT is_active FROM users WHERE id = ? LIMIT 1",
+    [userId],
+  );
+  return rows[0] ? Boolean(rows[0].is_active) : null;
+}
+
+export async function findPasswordResetByTokenHashForUpdate(pool: DbSession, tokenHash: string) {
+  const [rows] = await pool.execute<PasswordResetRow[]>(
+    "SELECT id, user_id, token_hash, expires_at, used_at FROM password_resets WHERE token_hash = ? LIMIT 1 FOR UPDATE",
+    [tokenHash],
+  );
+  return rows[0] ?? null;
+}
+
 export async function markPasswordResetUsed(pool: DbSession, resetId: string) {
-  await pool.execute<ResultSetHeader>(
-    "UPDATE password_resets SET used_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND used_at IS NULL",
+  const [result] = await pool.execute<ResultSetHeader>(
+    "UPDATE password_resets SET used_at = CURRENT_TIMESTAMP(3) WHERE id = ? AND used_at IS NULL AND expires_at > CURRENT_TIMESTAMP(3)",
     [resetId],
+  );
+  return result.affectedRows === 1;
+}
+
+export async function invalidatePasswordResets(pool: DbSession, userId: string) {
+  await pool.execute<ResultSetHeader>(
+    "UPDATE password_resets SET used_at = CURRENT_TIMESTAMP(3) WHERE user_id = ? AND used_at IS NULL",
+    [userId],
   );
 }
 
