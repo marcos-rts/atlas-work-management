@@ -38,7 +38,11 @@ export function ConfirmAction({
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className={intent === "destructive" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
+            className={
+              intent === "destructive"
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : undefined
+            }
           >
             {confirmLabel}
           </AlertDialogAction>
