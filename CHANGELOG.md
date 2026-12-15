@@ -2,6 +2,26 @@
 
 Todas as mudanças relevantes deste projeto.
 
+## [1.1.0](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.2...v1.1.0) (2026-12-15)
+
+
+### Documentação
+
+* atualizar a documentação de deploy ([d3d7791](https://github.com/marcos-rts/atlas-work-management/commit/d3d77911226a36c4f1a2ebc1d6d5c82bbe308981))
+
+
+### Manutenção
+
+* remover arquivos de configuração obsoletos do projeto ([2e9f8dc](https://github.com/marcos-rts/atlas-work-management/commit/2e9f8dc75a3b60cf17fb10f6c890a83618393014))
+
+
+### Funcionalidades
+
+* adicionar script para iniciar a VM com suporte a múltiplos serviços ([989ca9b](https://github.com/marcos-rts/atlas-work-management/commit/989ca9b78e4b202aaba4f2a6681d070f974a8d95))
+* atualizar script de inicialização para usar start-vm.mjs ([1e6934a](https://github.com/marcos-rts/atlas-work-management/commit/1e6934a9acca3a34501e2b1c25ba784d7272e76e))
+* atualizar seção de execução em VM privada no README ([ae4b359](https://github.com/marcos-rts/atlas-work-management/commit/ae4b3594ed3dc3733ca0a0d412d36c8a48baff79))
+* atualizar tipo de dados para valores de consulta no endpoint de notas ([1523202](https://github.com/marcos-rts/atlas-work-management/commit/15232025bb06111d1665ab15070f85b2947bb958))
+
 ### [1.0.2](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.1...v1.0.2) (2026-12-15)
 
 
