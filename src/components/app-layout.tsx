@@ -5,15 +5,14 @@ import {
   ListChecks,
   Users,
   LogOut,
-  Search,
   Target,
   Tags,
   ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/integrations/api/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,96 +22,156 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const NAV = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+const NAV: Array<{ to: string; label: string; icon: LucideIcon; roles?: string[] }> = [
+  { to: "/dashboard", label: "Visão geral", icon: LayoutDashboard },
   { to: "/activities", label: "Atividades", icon: ListChecks },
-  { to: "/goals", label: "Metas", icon: Target, roles: ["admin", "gestor"] },
-  { to: "/catalogs", label: "Categorias e tipos", icon: Tags, roles: ["admin", "gestor"] },
   { to: "/projects", label: "Projetos", icon: FolderKanban },
   { to: "/requesters", label: "Solicitantes", icon: Users },
+  { to: "/goals", label: "Metas", icon: Target, roles: ["admin", "gestor"] },
+  { to: "/catalogs", label: "Categorias e tipos", icon: Tags, roles: ["admin", "gestor"] },
   { to: "/users", label: "Usuários", icon: ShieldCheck, roles: ["admin"] },
-] as const;
+];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const visibleNav = NAV.filter(
+    (item) => !item.roles || item.roles.some((role) => user?.roles?.includes(role)),
+  );
+  const currentPage = visibleNav.find((item) => pathname.startsWith(item.to))?.label ?? "Atlas";
+  const initials = (user?.full_name ?? user?.email ?? "?")
+    .split(" ")
+    .map((part: string) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   async function handleSignOut() {
     await signOut();
     navigate({ to: "/auth", replace: true });
   }
 
-  const initials = (user?.full_name ?? user?.email ?? "?")
-    .split(" ")
-    .map((s: string) => s[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const navLinks = (mobile = false) =>
+    visibleNav.map((item) => {
+      const active = pathname.startsWith(item.to);
+      return (
+        <Link
+          key={item.to}
+          to={item.to}
+          aria-current={active ? "page" : undefined}
+          className={
+            mobile
+              ? `inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-xs font-medium ${
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`
+              : `group flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
+                  active
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+                }`
+          }
+        >
+          <item.icon className={mobile ? "h-3.5 w-3.5" : "h-4 w-4 opacity-80"} />
+          {item.label}
+          {!mobile && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-300" />}
+        </Link>
+      );
+    });
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-        <div className="flex h-14 items-center gap-2 px-4 border-b border-sidebar-border">
-          <div className="grid h-7 w-7 place-items-center rounded-md bg-[image:var(--gradient-primary)] text-primary-foreground font-bold text-sm">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar text-sidebar-foreground md:flex">
+        <Link
+          to="/dashboard"
+          className="flex h-[76px] items-center gap-3 border-b border-sidebar-border px-5"
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-amber-300 font-display text-lg font-extrabold text-[#263c37]">
             A
+          </span>
+          <span>
+            <span className="block font-display text-[17px] font-bold tracking-tight">atlas</span>
+            <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-[0.2em] text-sidebar-foreground/55">
+              gestão de trabalho
+            </span>
+          </span>
+        </Link>
+
+        <div className="px-4 pt-7">
+          <div className="mb-2 px-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-sidebar-foreground/45">
+            Espaço de trabalho
           </div>
-          <span className="font-display font-semibold tracking-tight">Atlas</span>
+          <nav className="space-y-1">{navLinks()}</nav>
         </div>
-        <nav className="flex-1 px-2 py-3 space-y-0.5">
-          {NAV.filter(
-            (item) => !("roles" in item && !item.roles.some((role) => user?.roles?.includes(role))),
-          ).map((item) => {
-            const active = pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors ${
-                  active
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
-                }`}
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="border-t border-sidebar-border p-3">
+
+        <div className="mt-auto border-t border-sidebar-border p-3">
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md p-1.5 hover:bg-sidebar-accent">
-              <Avatar className="h-7 w-7">
-                <AvatarFallback className="text-xs bg-primary/20 text-primary">
+            <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-foreground/40">
+              <Avatar className="h-8 w-8 rounded-md">
+                <AvatarFallback className="rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-foreground">
                   {initials}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1 min-w-0 text-left">
-                <div className="truncate text-xs font-medium">{user?.full_name ?? user?.email}</div>
-                <div className="truncate text-[10px] text-muted-foreground">{user?.email}</div>
-              </div>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-semibold">
+                  {user?.full_name ?? user?.email}
+                </span>
+                <span className="mt-0.5 block truncate text-[10px] text-sidebar-foreground/55">
+                  {user?.roles?.[0] ?? "Usuário"}
+                </span>
+              </span>
+              <span className="text-xs text-sidebar-foreground/50">•••</span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
+            <DropdownMenuContent align="start" side="top" className="w-56">
+              <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut}>
                 <LogOut className="mr-2 h-4 w-4" />
-                Sair
+                Sair da conta
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </aside>
 
-      <div className="md:pl-56">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur md:px-6">
-          <div className="relative max-w-md flex-1">
-            <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Buscar atividades, projetos…" className="h-8 pl-8 text-sm" />
+      <div className="min-h-screen md:pl-60">
+        <header className="sticky top-0 z-20 flex h-[62px] items-center justify-between border-b border-border bg-background/95 px-5 backdrop-blur md:px-8">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-medium text-muted-foreground">Atlas</span>
+            <span className="text-border">/</span>
+            <span className="font-semibold text-foreground">{currentPage}</span>
           </div>
+          <div className="hidden items-center gap-2 text-[11px] text-muted-foreground sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
+            Sistema operacional
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="grid h-8 w-8 place-items-center rounded-md bg-muted text-[10px] font-bold text-foreground md:hidden">
+              {initials}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Sair da conta
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
-        <main className="px-4 py-6 md:px-6">{children}</main>
+
+        <nav
+          aria-label="Navegação principal"
+          className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden"
+        >
+          {navLinks(true)}
+        </nav>
+
+        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 md:px-8 md:py-8">
+          {children}
+        </main>
       </div>
     </div>
   );
