@@ -14,7 +14,7 @@
 
 ## Resumo
 
-Plugar o fluxo de autenticação com Google no backend Express sem voltar a depender do Supabase/Lovable no caminho crítico.
+Adicionar autenticação com Google ao backend Express, mantendo as sessões e a autorização na API do Atlas.
 
 ## Contexto
 
@@ -30,7 +30,7 @@ O login local por e-mail e senha já está funcionando. O Google OAuth foi deixa
 ## Fora de escopo
 
 - Trocar a autenticação local existente.
-- Reintroduzir Supabase ou Lovable.
+- Trocar o fluxo de autenticação local existente.
 - Alterar o modelo de permissões atual.
 
 ## Critérios de Aceite
