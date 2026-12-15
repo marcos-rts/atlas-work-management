@@ -8,6 +8,8 @@ import {
   Target,
   Tags,
   ShieldCheck,
+  NotebookPen,
+  Github,
   type LucideIcon,
 } from "lucide-react";
 import { signOut } from "@/integrations/api/auth";
@@ -25,6 +27,8 @@ import {
 const NAV: Array<{ to: string; label: string; icon: LucideIcon; roles?: string[] }> = [
   { to: "/dashboard", label: "Visão geral", icon: LayoutDashboard },
   { to: "/activities", label: "Atividades", icon: ListChecks },
+  { to: "/journal", label: "Diário pessoal", icon: NotebookPen },
+  { to: "/github", label: "GitHub pessoal", icon: Github },
   { to: "/projects", label: "Projetos", icon: FolderKanban },
   { to: "/requesters", label: "Solicitantes", icon: Users },
   { to: "/goals", label: "Metas", icon: Target, roles: ["admin", "gestor"] },
@@ -85,7 +89,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar text-sidebar-foreground md:flex">
         <Link
-          to="/dashboard"
+          to="/activities"
           className="flex h-[76px] items-center gap-3 border-b border-sidebar-border px-5"
         >
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-amber-300 font-display text-lg font-extrabold text-[#263c37]">
