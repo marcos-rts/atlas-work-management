@@ -1,6 +1,6 @@
 # Atlas — Sistema de Gestão e Controle de Atividades
 
-Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e auditar atividades, projetos e demandas. Projetada com foco em **rastreabilidade, priorização inteligente e observabilidade**, oferece uma interface densa e rápida no estilo **Linear**.
+Atlas centraliza projetos, atividades e demandas para que a equipe acompanhe prioridades, prazos e responsáveis no mesmo lugar.
 
 ---
 
@@ -11,7 +11,7 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 | **Objetivo** | Centralizar projetos, atividades e demandas com rastreabilidade total |
 | **Público-alvo** | Times de tecnologia, gestão de projetos e operações |
 | **Modelo** | SaaS multiusuário com controle de acesso por papéis (RBAC) |
-| **Interface** | Tema escuro denso, responsivo, inspirado no Linear |
+| **Interface** | Painel responsivo para gestão de projetos e operação |
 
 ---
 
@@ -54,10 +54,9 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 - Campos: nome, e-mail, telefone, área, observações
 
 ### Segurança
-- Row Level Security (RLS) em todas as tabelas
-- Políticas granulares por papéis (`has_role` com `SECURITY DEFINER`)
-- Auditoria automática de `updated_at`
-- Trigger de criação automática de perfil ao cadastrar usuário
+- Autorização por papel aplicada pela API Express
+- Sessões próprias em cookie `httpOnly` e proteção CSRF
+- Campos `created_at` e `updated_at` nas entidades principais
 
 ---
 
@@ -102,7 +101,7 @@ Atlas é uma plataforma web moderna para centralizar, organizar, acompanhar e au
 | Banco | MySQL 8 / MariaDB 10.6+ |
 | Auth | Sessão própria em cookie httpOnly |
 | Query / Cache | TanStack Query v5 |
-| Fonts | Inter, Inter Tight, JetBrains Mono |
+| Fonts | Manrope, DM Sans, IBM Plex Mono |
 
 ---
 
@@ -133,56 +132,38 @@ src/
 │       ├── client.ts          # Client HTTP do Express
 │       ├── auth.ts            # Helpers de sessão/auth
 │       └── domain.ts          # CRUD + dashboard contra a API
-└── styles.css                 # Tema escuro, tokens CSS, fontes
+└── styles.css                 # Identidade visual, tokens e fontes
 
 backend/
-└── migrations/
-    └── 001_init.sql           # Schema atual do MySQL/MariaDB
+└── migrations/                # Schema MySQL/MariaDB em versões incrementais
 ```
 
 ---
 
-## Schema do Banco
+## Modelo de dados
 
 ### Enums
 
 | Enum | Valores |
 |------|---------|
-| `app_role` | `admin`, `gestor`, `usuario` |
-| `activity_status` | `backlog`, `planejada`, `em_desenvolvimento`, `em_homologacao`, `bloqueada`, `concluida`, `cancelada` |
-| `priority_level` | `baixa`, `media`, `alta`, `critica` |
-| `impact_level` | `baixo`, `medio`, `alto`, `critico` |
-| `project_status` | `planejado`, `em_andamento`, `pausado`, `concluido`, `cancelado` |
+| Papel | `admin`, `gestor`, `usuario` |
+| Status da atividade | `backlog`, `planejada`, `em_desenvolvimento`, `em_homologacao`, `bloqueada`, `concluida`, `cancelada` |
+| Prioridade / urgência | `baixa`, `media`, `alta`, `critica` |
+| Impacto | `baixo`, `medio`, `alto`, `critico` |
+| Status do projeto | `planejado`, `em_andamento`, `pausado`, `concluido`, `cancelado` |
 
 ### Tabelas Principais
 
 | Tabela | Propósito |
 |--------|-----------|
-| `profiles` | Perfil do usuário (nome, avatar, área, telefone) |
-| `user_roles` | Papéis do usuário (1-N, separado da tabela de perfis) |
+| `users`, `user_roles`, `sessions` | Contas, papéis e sessões autenticadas |
 | `projects` | Projetos com hierarquia (`parent_id`) e status |
 | `activities` | Atividades/demandas com priorização, prazos, GitHub |
 | `requesters` | Base de solicitantes/áreas |
-| `comments` | Comentários em atividades (preparado para v2) |
+| `goals`, `activity_categories`, `activity_types` | Metas e catálogos de classificação |
+| `activity_events`, `comments` | Histórico e comentários de atividades |
 
-### Índices
-
-- `idx_activities_status` — filtro por status
-- `idx_activities_project` — join com projeto
-- `idx_activities_assignee` — filtro por responsável
-- `idx_comments_activity` — join de comentários
-
----
-
-## Segurança (RLS)
-
-Todas as tabelas do schema `public` possuem **Row Level Security** habilitado com políticas granulares:
-
-- **Leitura**: autenticados podem ler dados gerais (projetos, atividades, solicitantes, comentários)
-- **Inserção**: vinculada ao `auth.uid()` do criador
-- **Atualização**: criador, responsável, `admin` ou `gestor`
-- **Exclusão**: apenas `admin` (ou `gestor` em atividades)
-- **Roles**: função `has_role(uuid, app_role)` com `SECURITY DEFINER` evita recursão de RLS
+O esquema versionado fica em `backend/migrations/`. A API aplica autorização por papel e controle de propriedade/compartilhamento nas operações.
 
 ---
 
@@ -246,7 +227,6 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 - Dashboard consumindo a API própria.
 - Datas de atividades normalizadas para salvar e reabrir sem deslocamento de fuso.
 - Testes automatizados de integração cobrindo auth, CRUD, dashboard e reset de senha.
-- Legado Supabase/Lovable removido do caminho crítico.
 - Documentação de uso e comandos atualizada.
 
 ### Backlog
@@ -257,7 +237,8 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 ### Comandos principais
 
-- `npm install` para instalar dependências.
+- Requer Node `24.24.0` (arquivo `.nvmrc`) e npm `11.21.3` (`packageManager` em `package.json`).
+- Execute `npm ci` na raiz para instalar exatamente as dependências do `package-lock.json`.
 - `npm run dev` para subir o front em modo desenvolvimento.
 - `npm run build` para gerar o build de produção do front e do SSR.
 - `npm run preview` para servir o build localmente.
@@ -305,7 +286,7 @@ Maior score = maior prioridade. Ordenação padrão das atividades é decrescent
 
 ## Migração e Releases
 
-- Plano de migração para Express + MySQL/MariaDB: `docs/migration/express-mysql-plan.md`
+- Arquitetura da aplicação: `docs/backend/architecture.md`
 - Fluxo de release com changelog: `docs/release/standard-version.md`
 - OAuth Google permanece no backlog e não entra neste corte.
 
