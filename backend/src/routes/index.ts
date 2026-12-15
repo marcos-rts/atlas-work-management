@@ -7,10 +7,12 @@ import { projectsRouter } from "./projects.js";
 import { requestersRouter } from "./requesters.js";
 import { goalsRouter } from "./goals.js";
 import { catalogsRouter } from "./catalogs.js";
+import { setupRouter } from "./setup.js";
 
 export const apiRouter = Router();
 
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/setup", setupRouter);
 apiRouter.use("/projects", projectsRouter);
 apiRouter.use("/requesters", requestersRouter);
 apiRouter.use("/activities", activitiesRouter);
