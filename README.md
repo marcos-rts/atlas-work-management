@@ -42,7 +42,7 @@ Navegador ── HTTPS ── Caddy ──┬── TanStack Start / React SSR
 | Backend | Node.js, Express 5, TypeScript |
 | Persistência | MySQL 8, migrations SQL incrementais |
 | Sessão e segurança | Cookie `httpOnly`, proteção CSRF, RBAC, rate limiting |
-| Operação | Docker Compose, Caddy e HTTPS automático |
+| Operação | PM2, Caddy e HTTPS automático; Docker Compose opcional |
 
 ## Rodar localmente
 
@@ -78,13 +78,20 @@ Acesse `http://localhost:5173`. A API aplica migrations ao iniciar e responde em
 
 ## Produção
 
-O deploy de referência usa Docker Compose, MySQL persistente e Caddy para servir o site por HTTPS. Consulte o [guia completo de deploy](docs/deployment/production.md) para domínio, DNS, configuração inicial, primeiro administrador, GitHub App, e-mail, atualização e backups.
+O Atlas pode rodar diretamente em Node.js/npm em uma VPS. O guia explica como manter a API e o frontend ativos com PM2 e publicar o domínio com Caddy; também traz Docker Compose como alternativa.
 
 ```sh
-cp .env.production.example .env.production
-# Edite o domínio, e-mail e senhas no arquivo privado
-docker compose --env-file .env.production up -d --build
+npm ci
+npm run build
+npm install --global pm2
+pm2 start ecosystem.config.cjs
+pm2 startup
+pm2 save
 ```
+
+Consulte o [guia completo de deploy](docs/deployment/production.md) antes de publicar: ele cobre DNS, HTTPS, instalação inicial, primeiro administrador, GitHub App, e-mail, atualização e backups.
+
+Se preferir containers, copie `.env.production.example` para `.env.production`, edite domínio e senhas, e rode `docker compose --env-file .env.production up -d --build`.
 
 Não publique `.env.production`, `backend/.env`, logs de bootstrap ou backups do banco.
 
@@ -98,6 +105,10 @@ npm test
 ```
 
 O teste de integração usa o runner nativo do Node e adaptadores em memória. Para começar os servidores de produção fora do Docker, o frontend usa `npm start` e a API compilada usa `npm run backend:start`; configure o proxy para encaminhar `/api` à porta 4000.
+
+## Versionamento e releases
+
+O projeto usa [Conventional Commits](.standard-commitrc.json) e [standard-version](docs/release/standard-version.md) para gerar `CHANGELOG.md`, atualizar versões e criar tags Git. Atalhos: `npm run release:patch`, `npm run release:minor`, `npm run release:major`, `npm run release:alpha`, `npm run release:beta` e `npm run release:rc`. Use `npm run release:dry` para conferir a prévia sem gravar alterações.
 
 ## Documentação
 
