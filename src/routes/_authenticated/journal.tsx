@@ -46,8 +46,13 @@ function JournalPage() {
   const notes = data?.data ?? [];
 
   const save = useMutation({
-    mutationFn: (value: { title: string; body: string }) =>
-      editing ? updatePersonalNote(editing.id, value) : createPersonalNote(value),
+    mutationFn: async (value: { title: string; body: string }) => {
+      if (editing) {
+        await updatePersonalNote(editing.id, value);
+        return;
+      }
+      await createPersonalNote(value);
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["personal-notes"] });
       setOpen(false);
