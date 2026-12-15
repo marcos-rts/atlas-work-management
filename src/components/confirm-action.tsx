@@ -16,11 +16,15 @@ export function ConfirmAction({
   title,
   description,
   onConfirm,
+  confirmLabel = "Excluir",
+  intent = "destructive",
 }: {
   trigger: ReactElement;
   title: string;
   description: string;
   onConfirm: () => void;
+  confirmLabel?: string;
+  intent?: "default" | "destructive";
 }) {
   return (
     <AlertDialog>
@@ -34,9 +38,9 @@ export function ConfirmAction({
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            className={intent === "destructive" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
           >
-            Excluir
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
