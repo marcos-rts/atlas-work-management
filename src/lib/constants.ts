@@ -1,8 +1,8 @@
 export const ACTIVITY_STATUSES = [
-  { value: "backlog", label: "Backlog" },
+  { value: "backlog", label: "A fazer" },
   { value: "planejada", label: "Planejada" },
-  { value: "em_desenvolvimento", label: "Em Desenvolvimento" },
-  { value: "em_homologacao", label: "Em Homologação" },
+  { value: "em_desenvolvimento", label: "Em andamento" },
+  { value: "em_homologacao", label: "Em revisão" },
   { value: "bloqueada", label: "Bloqueada" },
   { value: "concluida", label: "Concluída" },
   { value: "cancelada", label: "Cancelada" },
