@@ -17,7 +17,9 @@ export default defineConfig({
       proxy: {
         "/api": {
           target: "http://localhost:4000",
-          changeOrigin: true,
+          // Preserve the browser's Host header so the API's setup-origin
+          // check can validate the public host behind Vite's dev proxy.
+          changeOrigin: false,
         },
       },
     },
