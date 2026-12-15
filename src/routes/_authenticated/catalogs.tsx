@@ -65,8 +65,10 @@ function CatalogPanel({ kind, title }: { kind: CatalogKind; title: string }) {
     queryFn: () => listCatalog(kind),
   });
   const save = useMutation({
-    mutationFn: (payload: { name: string; description: string | null }) =>
-      editing ? updateCatalog(kind, editing.id, payload) : createCatalog(kind, payload),
+    mutationFn: async (payload: { name: string; description: string | null }) => {
+      if (editing) await updateCatalog(kind, editing.id, payload);
+      else await createCatalog(kind, payload);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["catalog", kind] });
       setOpen(false);
