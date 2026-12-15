@@ -3,6 +3,8 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  isRedirect,
+  redirect,
   useRouter,
   HeadContent,
   Scripts,
@@ -11,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { getSetupStatus } from "@/integrations/api/setup";
 
 function NotFoundComponent() {
   return (
@@ -71,6 +74,14 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async ({ location }) => {
+    if (typeof window === "undefined" || location.pathname === "/install") return;
+    try {
+      if ((await getSetupStatus()).required) throw redirect({ to: "/install" });
+    } catch (error) {
+      if (isRedirect(error)) throw error;
+    }
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },

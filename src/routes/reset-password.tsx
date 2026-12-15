@@ -62,7 +62,13 @@ function ResetPassword() {
         </p>
         <div className="space-y-2">
           <Label htmlFor="token">Token</Label>
-          <Input id="token" name="token" value={token} onChange={(e) => setToken(e.target.value)} required />
+          <Input
+            id="token"
+            name="token"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            required
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Nova senha</Label>
@@ -70,7 +76,13 @@ function ResetPassword() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="password_confirmation">Confirmar senha</Label>
-          <Input id="password_confirmation" name="password_confirmation" type="password" required minLength={6} />
+          <Input
+            id="password_confirmation"
+            name="password_confirmation"
+            type="password"
+            required
+            minLength={6}
+          />
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? "Salvando..." : "Atualizar senha"}
