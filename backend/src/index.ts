@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
-import { getInstallTokenForStartup } from "./routes/setup.js";
+import { applyConfiguredMigrations, getInstallTokenForStartup } from "./routes/setup.js";
 
 const app = createApp();
 
@@ -10,6 +10,21 @@ if (installToken && env.NODE_ENV !== "test") {
   console.info(`[atlas-api] First-run setup code: ${installToken}`);
 }
 
-app.listen(env.PORT, () => {
-  console.log(`[atlas-api] listening on port ${env.PORT} (${env.NODE_ENV})`);
-});
+async function start() {
+  if (env.DATABASE_URL) {
+    try {
+      await applyConfiguredMigrations();
+      console.log("[atlas-api] database migrations are up to date");
+    } catch (error) {
+      console.error("[atlas-api] database migration failed during startup", error);
+      process.exitCode = 1;
+      return;
+    }
+  }
+
+  app.listen(env.PORT, () => {
+    console.log(`[atlas-api] listening on port ${env.PORT} (${env.NODE_ENV})`);
+  });
+}
+
+void start();
