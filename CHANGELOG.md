@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [1.0.1](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.0...v1.0.1) (2026-12-15)
+
+
+### Refatoração
+
+*  UI components for consistency and readability ([9aa915f](https://github.com/marcos-rts/atlas-work-management/commit/9aa915f6bc20d50968d3288b53fb4bd22310c767))
+* melhorar a formatação e a legibilidade do código em personal.ts ([fdd4a92](https://github.com/marcos-rts/atlas-work-management/commit/fdd4a9207391994f8ead2c50e536be15e6bdc0d9))
+* melhorar a legibilidade do código em confirm-action.tsx ([14e8826](https://github.com/marcos-rts/atlas-work-management/commit/14e8826cb780c7dbbc6aeb094b8f8664c8380346))
+
 ## [1.0.0](https://github.com/marcos-rts/atlas-work-management/compare/v0.2.3...v1.0.0) (2026-12-15)
 
 
