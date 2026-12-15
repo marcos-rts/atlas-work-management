@@ -9,6 +9,7 @@ import { Router, type Request } from "express";
 import { z } from "zod";
 import { env } from "../config/env.js";
 import { configureDatabase } from "../db/pool.js";
+import { getBootstrapCodeForStartup } from "./auth.js";
 
 export const setupRouter = Router();
 
@@ -184,6 +185,10 @@ setupRouter.post("/database", async (req, res) => {
     configureDatabase(databaseUrl);
     env.JWT_SECRET = jwtSecret;
     installToken = null;
+    const bootstrapCode = await getBootstrapCodeForStartup();
+    if (bootstrapCode) {
+      console.info(`[atlas-api] First administrator bootstrap code: ${bootstrapCode}`);
+    }
     return res.status(200).json({ saved: true, database: input.database, schemaReady: true });
   } catch (error) {
     if (connection) await connection.end().catch(() => undefined);

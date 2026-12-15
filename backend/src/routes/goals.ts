@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getPool } from "../db/pool.js";
-import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
+import { requireAuth, requireRoles, type AuthenticatedRequest } from "../middleware/auth.js";
 import {
   createGoal,
   deleteGoal,
@@ -12,7 +12,7 @@ import {
 } from "../domain/goals.js";
 
 export const goalsRouter = Router();
-goalsRouter.use(requireAuth);
+goalsRouter.use(requireAuth, requireRoles("admin", "gestor"));
 
 goalsRouter.get("/dashboard", async (_req, res) => {
   const pool = getPool();
