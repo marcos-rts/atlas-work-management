@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes deste projeto.
 
+### [1.1.1](https://github.com/marcos-rts/atlas-work-management/compare/v1.1.0...v1.1.1) (2026-12-15)
+
+
+### Funcionalidades
+
+* adicionar validação para inserções de atividades no InMemoryMysqlPool [#13](https://github.com/marcos-rts/atlas-work-management/issues/13) ([9822ae7](https://github.com/marcos-rts/atlas-work-management/commit/9822ae7b9f3663923710c1764e1f55cde5bbf91b))
+* ajustar a inserção de dados na função createActivity para melhor formatação [#13](https://github.com/marcos-rts/atlas-work-management/issues/13) ([2b0e500](https://github.com/marcos-rts/atlas-work-management/commit/2b0e500caae73c9e37a7762b27108ef3abe1d240))
+
 ## [1.1.0](https://github.com/marcos-rts/atlas-work-management/compare/v1.0.2...v1.1.0) (2026-12-15)
 
 
