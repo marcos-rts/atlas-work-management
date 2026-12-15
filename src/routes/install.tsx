@@ -87,8 +87,8 @@ function InstallPage() {
                 da pasta pública do frontend.
               </p>
               <p>
-                As tabelas e estruturas iniciais já estão instaladas. Agora crie a primeira conta
-                pela tela de cadastro.
+                As tabelas e estruturas iniciais já estão instaladas. Copie o código de primeiro
+                administrador que apareceu nos logs da API e use-o na tela de autenticação.
               </p>
               <Button asChild className="w-full">
                 <a href="/auth">Ir para o cadastro</a>
