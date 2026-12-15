@@ -2,7 +2,13 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { getCurrentUser, requestPasswordReset, signIn, signUp } from "@/integrations/api/auth";
+import {
+  createInitialAdmin,
+  getBootstrapStatus,
+  getCurrentUser,
+  requestPasswordReset,
+  signIn,
+} from "@/integrations/api/auth";
 import { getErrorMessage } from "@/lib/error-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +25,8 @@ export const Route = createFileRoute("/auth")({
 });
 
 const emailSchema = z.string().trim().email("E-mail inválido").max(255);
-const passwordSchema = z.string().min(6, "Senha deve ter ao menos 6 caracteres").max(72);
+const passwordSchema = z.string().min(12, "Use ao menos 12 caracteres").max(72);
+const loginPasswordSchema = z.string().min(1).max(72);
 const nameSchema = z.string().trim().min(2, "Nome muito curto").max(100);
 
 function AuthPage() {
@@ -27,8 +34,15 @@ function AuthPage() {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState<"signin" | "signup" | "forgot">("signin");
+  const [bootstrapRequired, setBootstrapRequired] = useState(false);
 
   useEffect(() => {
+    getBootstrapStatus()
+      .then(({ required }) => {
+        setBootstrapRequired(required);
+        if (required) setTab("signup");
+      })
+      .catch(() => setBootstrapRequired(false));
     getCurrentUser().then((user) => {
       if (user) navigate({ to: "/dashboard" });
     });
@@ -39,7 +53,7 @@ function AuthPage() {
     const fd = new FormData(e.currentTarget);
     try {
       const email = emailSchema.parse(fd.get("email"));
-      const password = passwordSchema.parse(fd.get("password"));
+      const password = loginPasswordSchema.parse(fd.get("password"));
       setLoading(true);
       const user = await signIn({ email, password });
       queryClient.setQueryData(["auth", "me"], user);
@@ -59,11 +73,12 @@ function AuthPage() {
       const full_name = nameSchema.parse(fd.get("name"));
       const email = emailSchema.parse(fd.get("email"));
       const password = passwordSchema.parse(fd.get("password"));
+      const code = z.string().length(64, "Informe o código de instalação").parse(fd.get("code"));
       setLoading(true);
-      const user = await signUp({ full_name, email, password });
-      queryClient.setQueryData(["auth", "me"], user);
-      toast.success("Conta criada!");
-      navigate({ to: "/dashboard" });
+      await createInitialAdmin({ code, full_name, email, password });
+      setBootstrapRequired(false);
+      setTab("signin");
+      toast.success("Administrador criado. Entre com a conta recém-criada.");
     } catch (error: unknown) {
       toast.error(getErrorMessage(error, "Erro ao cadastrar"));
     } finally {
@@ -77,12 +92,7 @@ function AuthPage() {
     try {
       const email = emailSchema.parse(fd.get("email"));
       setLoading(true);
-      const response = await requestPasswordReset({ email });
-      if (response.reset_url) {
-        toast.success("Link de redefinição preparado.");
-        window.location.assign(response.reset_url);
-        return;
-      }
+      await requestPasswordReset({ email });
       toast.success("Se o e-mail existir, o link foi solicitado com sucesso.");
       setTab("signin");
     } catch (error: unknown) {
@@ -113,9 +123,11 @@ function AuthPage() {
               setTab(v === "signin" || v === "signup" || v === "forgot" ? v : "signin")
             }
           >
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList
+              className={`grid w-full ${bootstrapRequired ? "grid-cols-3" : "grid-cols-2"}`}
+            >
               <TabsTrigger value="signin">Entrar</TabsTrigger>
-              <TabsTrigger value="signup">Cadastrar</TabsTrigger>
+              {bootstrapRequired && <TabsTrigger value="signup">Primeiro admin</TabsTrigger>}
               <TabsTrigger value="forgot">Recuperar</TabsTrigger>
             </TabsList>
 
@@ -135,25 +147,47 @@ function AuthPage() {
               </form>
             </TabsContent>
 
-            <TabsContent value="signup" className="mt-6">
-              <form onSubmit={handleSignUp} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nome completo</Label>
-                  <Input id="name" name="name" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="su-email">E-mail</Label>
-                  <Input id="su-email" name="email" type="email" required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="su-password">Senha</Label>
-                  <Input id="su-password" name="password" type="password" required minLength={6} />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Criar conta
-                </Button>
-              </form>
-            </TabsContent>
+            {bootstrapRequired && (
+              <TabsContent value="signup" className="mt-6">
+                <form onSubmit={handleSignUp} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="bootstrap-code">Código de primeiro administrador</Label>
+                    <Input
+                      id="bootstrap-code"
+                      name="code"
+                      autoComplete="off"
+                      required
+                      minLength={64}
+                      maxLength={64}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      O código de uso único aparece nos logs de inicialização da API.
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Nome completo</Label>
+                    <Input id="name" name="name" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="su-email">E-mail</Label>
+                    <Input id="su-email" name="email" type="email" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="su-password">Senha</Label>
+                    <Input
+                      id="su-password"
+                      name="password"
+                      type="password"
+                      required
+                      minLength={6}
+                    />
+                  </div>
+                  <Button type="submit" className="w-full" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Criar conta
+                  </Button>
+                </form>
+              </TabsContent>
+            )}
 
             <TabsContent value="forgot" className="mt-6">
               <form onSubmit={handleForgot} className="space-y-4">
