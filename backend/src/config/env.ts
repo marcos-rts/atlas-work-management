@@ -24,6 +24,9 @@ if (process.env.NODE_ENV !== "test" && existsSync(configPath)) {
     "RESEND_API_KEY",
     "MAIL_FROM",
     "PUBLIC_APP_URL",
+    "GITHUB_APP_CLIENT_ID",
+    "GITHUB_APP_CLIENT_SECRET",
+    "GITHUB_APP_REDIRECT_URI",
   ]) {
     const value = savedConfig[key];
     if (process.env[key] === undefined && typeof value === "string") {
@@ -43,6 +46,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   PUBLIC_APP_URL: z.string().url().optional(),
+  GITHUB_APP_CLIENT_ID: z.string().trim().min(1).optional(),
+  GITHUB_APP_CLIENT_SECRET: z.string().trim().min(1).optional(),
+  GITHUB_APP_REDIRECT_URI: z.string().url().optional(),
 });
 
 const parsed = envSchema.parse(process.env);

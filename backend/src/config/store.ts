@@ -23,7 +23,14 @@ export async function savePrivateConfig(values: Record<string, string>) {
   await rename(temporaryPath, path);
   await chmod(path, 0o600).catch(() => undefined);
   for (const [key, value] of Object.entries(values)) {
-    if (key === "RESEND_API_KEY" || key === "MAIL_FROM" || key === "PUBLIC_APP_URL") {
+    if (
+      key === "RESEND_API_KEY" ||
+      key === "MAIL_FROM" ||
+      key === "PUBLIC_APP_URL" ||
+      key === "GITHUB_APP_CLIENT_ID" ||
+      key === "GITHUB_APP_CLIENT_SECRET" ||
+      key === "GITHUB_APP_REDIRECT_URI"
+    ) {
       Object.assign(env, { [key]: value });
     }
   }
