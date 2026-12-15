@@ -75,8 +75,8 @@ function InstallPage() {
           </CardTitle>
           <CardDescription>
             {savedDatabase
-              ? `A conexão com “${savedDatabase}” foi testada e as configurações foram salvas no servidor.`
-              : "Informe os dados do MySQL ou MariaDB. O Atlas testa a conexão antes de salvar."}
+              ? `O banco “${savedDatabase}” foi criado ou conectado, as tabelas foram instaladas e a configuração foi salva no servidor.`
+              : "Informe os dados do MySQL ou MariaDB. O Atlas cria o banco, instala as tabelas e salva a configuração."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,8 +87,8 @@ function InstallPage() {
                 da pasta pública do frontend.
               </p>
               <p>
-                Próximo passo: aplicar as migrations do backend ao banco e então criar a primeira
-                conta pela tela de cadastro.
+                As tabelas e estruturas iniciais já estão instaladas. Agora crie a primeira conta
+                pela tela de cadastro.
               </p>
               <Button asChild className="w-full">
                 <a href="/auth">Ir para o cadastro</a>
@@ -133,7 +133,7 @@ function InstallPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="db-name">Banco já criado</Label>
+                  <Label htmlFor="db-name">Nome do banco</Label>
                   <Input
                     id="db-name"
                     value={database}
@@ -172,7 +172,7 @@ function InstallPage() {
                 type="submit"
                 disabled={saving || token.length !== 64 || !user.trim()}
               >
-                {saving ? "Testando conexão…" : "Testar e salvar configuração"}
+                {saving ? "Criando banco e instalando tabelas…" : "Instalar Atlas"}
               </Button>
             </form>
           )}
