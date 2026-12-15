@@ -12,7 +12,7 @@ Padronizar versionamento semântico e geração automática de changelog.
 
 ## Scripts
 
-- `npm run release` ou `bun run release`
+- `npm run release`
 - `npm run release:bootstrap` para o primeiro release, quando ainda não existe tag
 - `npm run release:dry` para simular sem alterar arquivos
 - `npm run commitlint -- --from origin/main` para validar o histórico antes do release
@@ -67,7 +67,7 @@ Exemplos úteis:
 - Novos commits devem seguir a convenção para o changelog ficar útil.
 
 ### Tag inexistente
-- Use `bun run release:bootstrap` na primeira execução.
+- Use `npm run release:bootstrap` na primeira execução.
 
 ### Alterações locais não desejadas
 - Garanta que o worktree esteja limpo antes do release.
