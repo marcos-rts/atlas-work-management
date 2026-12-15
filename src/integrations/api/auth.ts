@@ -9,9 +9,62 @@ export type AuthUser = {
 
 export type PasswordResetRequestResponse = {
   requested: boolean;
-  reset_token?: string;
-  reset_url?: string;
 };
+
+export type ManagedUser = {
+  id: string;
+  email: string;
+  full_name: string | null;
+  is_active: boolean;
+  roles: string[];
+};
+
+export async function getBootstrapStatus() {
+  return api.get<{ required: boolean }>("/api/auth/bootstrap-status");
+}
+
+export async function createInitialAdmin(input: {
+  code: string;
+  full_name: string;
+  email: string;
+  password: string;
+}) {
+  return api.post<{ user: AuthUser }>("/api/auth/bootstrap-admin", input);
+}
+
+export async function listManagedUsers() {
+  return api.get<{ data: ManagedUser[] }>("/api/auth/manage-users");
+}
+
+export async function createManagedUser(input: {
+  full_name: string;
+  email: string;
+  password: string;
+  role: "admin" | "gestor" | "usuario";
+}) {
+  return api.post<{ id: string }>("/api/auth/manage-users", input);
+}
+
+export async function updateManagedUser(
+  id: string,
+  input: { role?: "admin" | "gestor" | "usuario"; is_active?: boolean },
+) {
+  return api.patch<{ updated: boolean }>(`/api/auth/manage-users/${id}`, input);
+}
+
+export async function getEmailConfig() {
+  return api.get<{ configured: boolean; mail_from: string; public_app_url: string }>(
+    "/api/auth/email-config",
+  );
+}
+
+export async function updateEmailConfig(input: {
+  resend_api_key: string;
+  mail_from: string;
+  public_app_url: string;
+}) {
+  return api.put<{ saved: boolean }>("/api/auth/email-config", input);
+}
 
 export async function getCurrentUser() {
   try {
