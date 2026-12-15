@@ -207,14 +207,14 @@ function ProjectsPage() {
         </Dialog>
       </div>
 
-      <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card">
+      <Card className="overflow-hidden border-border bg-card">
         <CardContent className="p-5">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-primary">
-                <FolderKanban className="h-4 w-4" /> Central de projetos
+                <FolderKanban className="h-4 w-4" /> CARTEIRA DE PROJETOS
               </div>
-              <h2 className="font-display text-xl font-semibold">Tudo que move seu trabalho</h2>
+              <h2 className="font-display text-xl font-bold">Estrutura e entregas</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {projects.length} projetos - organize por status, tags e pessoas.
               </p>

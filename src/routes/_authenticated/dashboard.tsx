@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
-const COLORS = ["#8b5cf6", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#64748b", "#ec4899"];
+const COLORS = ["#386b5b", "#c27b48", "#547b91", "#c29a42", "#a8594e", "#64766e", "#8a6e87"];
 
 function Dashboard() {
   const { data: activities = [] } = useQuery({
@@ -114,7 +114,7 @@ function Dashboard() {
         </p>
       </div>
 
-      <div className="grid gap-3 grid-cols-2 md:grid-cols-4 lg:grid-cols-9">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <Stat icon={Activity} label="Total" value={total} />
         <Stat icon={Clock} label="Abertas" value={open} />
         <Stat icon={PlayCircle} label="Em andamento" value={inProgress} color="text-info" />
@@ -153,10 +153,10 @@ function Dashboard() {
                     <Badge
                       className={`border-0 text-[10px] ${
                         item.severity === "high"
-                          ? "bg-red-500/15 text-red-300"
+                          ? "bg-destructive/10 text-destructive"
                           : item.severity === "medium"
-                            ? "bg-amber-500/15 text-amber-300"
-                            : "bg-slate-500/15 text-slate-300"
+                            ? "bg-warning/20 text-warning-foreground"
+                            : "bg-muted text-muted-foreground"
                       }`}
                     >
                       {item.severity === "high"
@@ -221,12 +221,12 @@ function Dashboard() {
               />
               <Tooltip
                 contentStyle={{
-                  background: "oklch(0.21 0.014 270)",
-                  border: "1px solid oklch(0.27 0.014 270)",
+                  background: "var(--color-popover)",
+                  border: "1px solid var(--color-border)",
                   borderRadius: 8,
                 }}
               />
-              <Bar dataKey="value" fill="oklch(0.66 0.18 277)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -247,8 +247,8 @@ function Dashboard() {
               </Pie>
               <Tooltip
                 contentStyle={{
-                  background: "oklch(0.21 0.014 270)",
-                  border: "1px solid oklch(0.27 0.014 270)",
+                  background: "var(--color-popover)",
+                  border: "1px solid var(--color-border)",
                   borderRadius: 8,
                 }}
               />
@@ -273,12 +273,12 @@ function Dashboard() {
               />
               <Tooltip
                 contentStyle={{
-                  background: "oklch(0.21 0.014 270)",
-                  border: "1px solid oklch(0.27 0.014 270)",
+                  background: "var(--color-popover)",
+                  border: "1px solid var(--color-border)",
                   borderRadius: 8,
                 }}
               />
-              <Bar dataKey="value" fill="oklch(0.7 0.14 230)" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="value" fill="var(--color-chart-3)" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -291,15 +291,15 @@ function Dashboard() {
               <YAxis tick={{ fontSize: 11, fill: "currentColor" }} allowDecimals={false} />
               <Tooltip
                 contentStyle={{
-                  background: "oklch(0.21 0.014 270)",
-                  border: "1px solid oklch(0.27 0.014 270)",
+                  background: "var(--color-popover)",
+                  border: "1px solid var(--color-border)",
                   borderRadius: 8,
                 }}
               />
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="oklch(0.68 0.16 155)"
+                stroke="var(--color-chart-1)"
                 strokeWidth={2}
                 dot={{ r: 3 }}
               />
@@ -355,9 +355,9 @@ function MetricPill({
 }) {
   const toneClass =
     tone === "destructive"
-      ? "border-red-500/30 bg-red-500/10 text-red-200"
+      ? "border-destructive/25 bg-destructive/10 text-destructive"
       : tone === "warning"
-        ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
+        ? "border-warning/35 bg-warning/15 text-warning-foreground"
         : "border-border bg-background/60 text-foreground";
 
   return (
