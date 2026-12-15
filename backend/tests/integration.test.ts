@@ -293,13 +293,33 @@ describe("backend integration", () => {
       const projectBody = await jsonResponse(createProject);
       assert.ok(projectBody.id);
 
+      const createSubproject = await fetch(`${baseUrl}/api/projects`, {
+        method: "POST",
+        headers: authHeaders(loginCookie),
+        body: JSON.stringify(
+          createProjectPayload({ name: "Subprojeto Atlas", parent_id: projectBody.id }),
+        ),
+      });
+      assert.equal(createSubproject.status, 201);
+      const subprojectBody = await jsonResponse(createSubproject);
+
       const listProjects = await fetch(`${baseUrl}/api/projects`, {
         headers: { cookie: loginCookie },
       });
       assert.equal(listProjects.status, 200);
       const projectsBody = await jsonResponse(listProjects);
-      assert.equal(projectsBody.total, 1);
-      assert.equal(projectsBody.data[0].name, "Projeto Atlas");
+      assert.equal(projectsBody.total, 2);
+      assert.equal(
+        projectsBody.data.find((project: { id: string }) => project.id === subprojectBody.id)
+          .parent_id,
+        projectBody.id,
+      );
+
+      const secondProjectPage = await fetch(`${baseUrl}/api/projects?limit=1&offset=1`, {
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(secondProjectPage.status, 200);
+      assert.equal((await jsonResponse(secondProjectPage)).data.length, 1);
 
       const updateProject = await fetch(`${baseUrl}/api/projects/${projectBody.id}`, {
         method: "PATCH",
@@ -319,6 +339,12 @@ describe("backend integration", () => {
         headers: { cookie: loginCookie },
       });
       assert.equal(deleteProject.status, 204);
+
+      const deleteSubproject = await fetch(`${baseUrl}/api/projects/${subprojectBody.id}`, {
+        method: "DELETE",
+        headers: { cookie: loginCookie },
+      });
+      assert.equal(deleteSubproject.status, 204);
 
       const requesterCreate = await fetch(`${baseUrl}/api/requesters`, {
         method: "POST",
