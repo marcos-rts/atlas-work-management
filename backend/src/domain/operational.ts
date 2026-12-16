@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, ResultSetHeader } from "mysql2/promise";
+import type { Pool, PoolConnection, ResultSetHeader } from "mysql2/promise";
 import type { ActivityRow } from "./types.js";
 
 async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
@@ -11,7 +11,7 @@ async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
   return rows as T[];
 }
 
-async function execute(pool: Pool, sql: string, values: unknown[] = []) {
+async function execute(pool: Pool | PoolConnection, sql: string, values: unknown[] = []) {
   const db = pool as unknown as {
     query: (...args: unknown[]) => Promise<[unknown, unknown]>;
     execute: (...args: unknown[]) => Promise<[unknown, unknown]>;
@@ -284,7 +284,7 @@ export async function listActivityEvents(pool: Pool, activityId: string) {
 }
 
 export async function createActivityEvent(
-  pool: Pool,
+  pool: Pool | PoolConnection,
   input: {
     activityId: string;
     actorId: string | null;

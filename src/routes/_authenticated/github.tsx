@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ExternalLink, Github, RefreshCw, Unplug } from "lucide-react";
@@ -11,6 +11,7 @@ import {
 } from "@/integrations/api/personal";
 import { useAuth } from "@/hooks/use-auth";
 import { ConfirmAction } from "@/components/confirm-action";
+import { GithubIssueActivityDialog } from "@/components/github-issue-activity-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,6 +37,10 @@ function GithubPage() {
   const [kind, setKind] = useState<"issues" | "pulls">("issues");
   const [scope, setScope] = useState<"assigned" | "created">("assigned");
   const [state, setState] = useState<"open" | "closed" | "all">("open");
+  const [activityDialog, setActivityDialog] = useState<{
+    issue: GithubItem;
+    mode: "create" | "link";
+  } | null>(null);
   const connection = useQuery({ queryKey: ["github-connection"], queryFn: getGithubConnection });
   const items = useQuery({
     queryKey: ["github-items", kind, scope, state],
@@ -235,7 +240,11 @@ function GithubPage() {
                   {items.data.total} resultados do GitHub
                 </p>
                 {items.data.data.map((item) => (
-                  <GithubItemCard key={item.id} item={item} />
+                  <GithubItemCard
+                    key={item.id}
+                    item={item}
+                    onActivityAction={(mode) => setActivityDialog({ issue: item, mode })}
+                  />
                 ))}
               </div>
             ) : (
@@ -249,11 +258,37 @@ function GithubPage() {
           </CardContent>
         </Card>
       )}
+      {activityDialog && (
+        <GithubIssueActivityDialog
+          issue={activityDialog.issue}
+          mode={activityDialog.mode}
+          onClose={() => setActivityDialog(null)}
+          onLinked={(id) => {
+            queryClient.setQueriesData<Awaited<ReturnType<typeof listGithubItems>>>(
+              { queryKey: ["github-items"] },
+              (data) =>
+                data && {
+                  ...data,
+                  data: data.data.map((item) =>
+                    item.id === activityDialog.issue.id ? { ...item, activity_id: id } : item,
+                  ),
+                },
+            );
+            setActivityDialog(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function GithubItemCard({ item }: { item: GithubItem }) {
+function GithubItemCard({
+  item,
+  onActivityAction,
+}: {
+  item: GithubItem;
+  onActivityAction: (mode: "create" | "link") => void;
+}) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-background p-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
@@ -288,16 +323,36 @@ function GithubItemCard({ item }: { item: GithubItem }) {
           </div>
         )}
       </div>
-      <Button asChild size="sm" variant="ghost" className="shrink-0 self-start">
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Abrir ${item.title} no GitHub`}
-        >
-          Abrir <ExternalLink className="ml-1 h-3.5 w-3.5" />
-        </a>
-      </Button>
+      <div className="flex shrink-0 flex-wrap gap-1 sm:justify-end">
+        {!item.is_pull_request &&
+          item.repository &&
+          (item.activity_id ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/activities" search={{ activity: item.activity_id }}>
+                Abrir atividade
+              </Link>
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" variant="outline" onClick={() => onActivityAction("create")}>
+                Criar atividade
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => onActivityAction("link")}>
+                Vincular a atividade
+              </Button>
+            </>
+          ))}
+        <Button asChild size="sm" variant="ghost">
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Abrir ${item.title} no GitHub`}
+          >
+            GitHub <ExternalLink className="ml-1 h-3.5 w-3.5" />
+          </a>
+        </Button>
+      </div>
     </div>
   );
 }

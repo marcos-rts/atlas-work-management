@@ -60,6 +60,7 @@ export type Activity = {
   github_collaborators: string[] | null;
   github_issue_number: string | null;
   github_issue_url: string | null;
+  github_issue_id?: number | string | null;
   github_pr_number: string | null;
   github_pr_url: string | null;
   tags: string[] | null;
@@ -267,6 +268,7 @@ export type ActivityListFilters = {
   start_to?: string;
   due_from?: string;
   due_to?: string;
+  editable_only?: "1";
 };
 
 export async function listActivities(filters: ActivityListFilters = {}) {

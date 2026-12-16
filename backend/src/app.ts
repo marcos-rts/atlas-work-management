@@ -8,6 +8,7 @@ import { apiRouter } from "./routes/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFoundHandler } from "./middleware/not-found.js";
 import { csrfProtection } from "./middleware/csrf.js";
+import { githubWebhookRouter } from "./routes/github-webhook.js";
 
 export function createApp() {
   const app = express();
@@ -22,11 +23,12 @@ export function createApp() {
       credentials: true,
     }),
   );
+  app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
+  app.use("/api/github/webhook", githubWebhookRouter);
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
   app.use(csrfProtection);
-  app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
 
   app.get("/", (_req, res) => {
     res.json({

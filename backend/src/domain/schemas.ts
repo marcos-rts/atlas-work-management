@@ -114,6 +114,7 @@ export const paginationSchema = z.object({
 });
 
 export const listProjectsQuerySchema = paginationSchema.extend({
+  id: idSchema.optional(),
   status: projectStatusSchema.optional(),
 });
 
@@ -122,6 +123,7 @@ export const listRequestersQuerySchema = paginationSchema.extend({
 });
 
 export const listActivitiesQuerySchema = paginationSchema.extend({
+  editable_only: z.literal("1").optional(),
   status: activityStatusSchema.optional(),
   priority: prioritySchema.optional(),
   project_id: idSchema.optional(),
