@@ -29,7 +29,8 @@ export async function savePrivateConfig(values: Record<string, string>) {
       key === "PUBLIC_APP_URL" ||
       key === "GITHUB_APP_CLIENT_ID" ||
       key === "GITHUB_APP_CLIENT_SECRET" ||
-      key === "GITHUB_APP_REDIRECT_URI"
+      key === "GITHUB_APP_REDIRECT_URI" ||
+      key === "GITHUB_WEBHOOK_SECRET"
     ) {
       Object.assign(env, { [key]: value });
     }

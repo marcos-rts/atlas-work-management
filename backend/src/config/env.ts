@@ -27,6 +27,7 @@ if (process.env.NODE_ENV !== "test" && existsSync(configPath)) {
     "GITHUB_APP_CLIENT_ID",
     "GITHUB_APP_CLIENT_SECRET",
     "GITHUB_APP_REDIRECT_URI",
+    "GITHUB_WEBHOOK_SECRET",
   ]) {
     const value = savedConfig[key];
     if (process.env[key] === undefined && typeof value === "string") {
@@ -49,6 +50,7 @@ const envSchema = z.object({
   GITHUB_APP_CLIENT_ID: z.string().trim().min(1).optional(),
   GITHUB_APP_CLIENT_SECRET: z.string().trim().min(1).optional(),
   GITHUB_APP_REDIRECT_URI: z.string().url().optional(),
+  GITHUB_WEBHOOK_SECRET: z.string().trim().min(1).optional(),
 });
 
 const parsed = envSchema.parse(process.env);
