@@ -29,7 +29,43 @@ export type GithubItem = {
   comments: number;
   updated_at: string;
   is_pull_request: boolean;
+  activity_id: string | null;
 };
+
+export type GithubIssueDraft = {
+  title: string;
+  description: string;
+  description_truncated: boolean;
+  repository: string;
+  url: string;
+  number: number;
+  project_id: string | null;
+};
+
+type GithubIssueSource = Pick<GithubItem, "repository" | "number">;
+
+function githubIssuePath(issue: GithubIssueSource) {
+  const repository = issue.repository.split("/").map(encodeURIComponent).join("/");
+  return `/api/github/issues/${repository}/${issue.number}`;
+}
+
+export async function getGithubIssueDraft(issue: GithubIssueSource) {
+  return api.get<GithubIssueDraft>(githubIssuePath(issue));
+}
+
+export async function attachGithubIssue(
+  issue: GithubIssueSource,
+  input:
+    | { activity_id: string }
+    | {
+        activity: { name: string; description: string; project_id: string | null };
+      },
+) {
+  return api.post<{ id: string; already_linked: boolean }>(
+    `${githubIssuePath(issue)}/activity`,
+    input,
+  );
+}
 
 export async function listPersonalNotes(search = "") {
   return api.get<{ data: PersonalNote[] }>("/api/personal/notes", { search });
@@ -75,6 +111,7 @@ export async function getGithubAppConfig() {
     configured: boolean;
     client_id: string;
     client_secret_configured: boolean;
+    webhook_secret_configured: boolean;
     redirect_uri: string;
   }>("/api/github/app-config");
 }
@@ -82,6 +119,7 @@ export async function getGithubAppConfig() {
 export async function updateGithubAppConfig(input: {
   client_id: string;
   client_secret?: string;
+  webhook_secret?: string;
   redirect_uri: string;
 }) {
   return api.put<{ saved: boolean }>("/api/github/app-config", input);
