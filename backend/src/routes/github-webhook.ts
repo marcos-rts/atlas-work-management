@@ -20,6 +20,7 @@ githubWebhookRouter.post(
   "/",
   raw({ type: "application/json", limit: "1mb", inflate: false }),
   async (req, res) => {
+    if (env.GITHUB_ISSUE_SYNC_MODE !== "webhook") return res.sendStatus(404);
     const secret = env.GITHUB_WEBHOOK_SECRET;
     if (!secret) return res.sendStatus(503);
 

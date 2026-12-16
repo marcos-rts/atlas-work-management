@@ -2,12 +2,13 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 import { Router, type Request, type Response } from "express";
 import type { ExecuteValues, Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
-import { env } from "../config/env.js";
+import { env, githubIssueSyncModeSchema } from "../config/env.js";
 import { savePrivateConfig } from "../config/store.js";
 import { getPool } from "../db/pool.js";
 import { listProjects } from "../domain/repository.js";
 import { activityBaseSchema } from "../domain/schemas.js";
 import { attachGithubIssue, visibleGithubActivityLinks } from "../domain/github-activities.js";
+import { githubAppSigningKey } from "../github/installations.js";
 import { requireAuth, requireRoles, type AuthenticatedRequest } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -26,6 +27,8 @@ const githubConfigSchema = z.object({
   client_secret: z.string().trim().max(500).optional(),
   redirect_uri: z.string().trim().url().max(500),
   webhook_secret: z.string().trim().min(1).max(500).optional(),
+  private_key: z.string().trim().min(1).max(16_384).optional(),
+  issue_sync_mode: githubIssueSyncModeSchema.optional(),
 });
 
 const githubItemsQuerySchema = z.object({
@@ -367,6 +370,8 @@ githubRouter.get("/app-config", requireRoles("admin"), (_req, res) => {
     client_id: env.GITHUB_APP_CLIENT_ID ?? "",
     client_secret_configured: Boolean(env.GITHUB_APP_CLIENT_SECRET),
     webhook_secret_configured: Boolean(env.GITHUB_WEBHOOK_SECRET),
+    private_key_configured: Boolean(env.GITHUB_APP_PRIVATE_KEY),
+    issue_sync_mode: env.GITHUB_ISSUE_SYNC_MODE,
     redirect_uri:
       env.GITHUB_APP_REDIRECT_URI ??
       (env.PUBLIC_APP_URL ? `${env.PUBLIC_APP_URL.replace(/\/$/, "")}/api/github/callback` : ""),
@@ -377,16 +382,15 @@ githubRouter.put("/app-config", requireRoles("admin"), async (req, res, next) =>
   try {
     const config = githubConfigSchema.parse(req.body);
     const secret = config.client_secret || env.GITHUB_APP_CLIENT_SECRET;
+    const changedApp = Boolean(
+      env.GITHUB_APP_CLIENT_ID && config.client_id !== env.GITHUB_APP_CLIENT_ID,
+    );
     if (!secret) {
       return res.status(400).json({
         error: { message: "Informe o segredo da GitHub App", status: 400 },
       });
     }
-    if (
-      env.GITHUB_APP_CLIENT_ID &&
-      config.client_id !== env.GITHUB_APP_CLIENT_ID &&
-      !config.client_secret
-    ) {
+    if (changedApp && !config.client_secret) {
       return res.status(400).json({
         error: { message: "Informe o segredo ao trocar o Client ID", status: 400 },
       });
@@ -397,10 +401,26 @@ githubRouter.put("/app-config", requireRoles("admin"), async (req, res, next) =>
         error: { message: "HTTPS é obrigatório para conectar ao GitHub em produção", status: 400 },
       });
     }
+    const mode = config.issue_sync_mode ?? env.GITHUB_ISSUE_SYNC_MODE;
+    const key = config.private_key ?? (changedApp ? undefined : env.GITHUB_APP_PRIVATE_KEY);
+    if (config.private_key || mode === "polling") {
+      try {
+        githubAppSigningKey(key ?? "");
+      } catch {
+        return res.status(400).json({
+          error: {
+            message: "Selecione um arquivo PEM válido com a chave privada da GitHub App.",
+            status: 400,
+          },
+        });
+      }
+    }
     await savePrivateConfig({
       GITHUB_APP_CLIENT_ID: config.client_id,
       GITHUB_APP_CLIENT_SECRET: secret,
       GITHUB_APP_REDIRECT_URI: callback.toString(),
+      GITHUB_ISSUE_SYNC_MODE: mode,
+      ...(config.private_key || changedApp ? { GITHUB_APP_PRIVATE_KEY: key ?? "" } : {}),
       ...(config.webhook_secret ? { GITHUB_WEBHOOK_SECRET: config.webhook_secret } : {}),
     });
     return res.json({ saved: true });
