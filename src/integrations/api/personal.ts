@@ -1,5 +1,7 @@
 import { api } from "@/integrations/api/client";
 
+export type GithubIssueSyncMode = "webhook" | "polling";
+
 export type PersonalNote = {
   id: string;
   title: string;
@@ -112,6 +114,8 @@ export async function getGithubAppConfig() {
     client_id: string;
     client_secret_configured: boolean;
     webhook_secret_configured: boolean;
+    private_key_configured: boolean;
+    issue_sync_mode: GithubIssueSyncMode;
     redirect_uri: string;
   }>("/api/github/app-config");
 }
@@ -120,6 +124,8 @@ export async function updateGithubAppConfig(input: {
   client_id: string;
   client_secret?: string;
   webhook_secret?: string;
+  private_key?: string;
+  issue_sync_mode?: GithubIssueSyncMode;
   redirect_uri: string;
 }) {
   return api.put<{ saved: boolean }>("/api/github/app-config", input);
