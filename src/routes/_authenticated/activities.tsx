@@ -65,9 +65,13 @@ import {
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-message";
 import { listCatalog, type CatalogItem } from "@/integrations/api/catalogs";
+import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/_authenticated/activities")({
   head: () => ({ meta: [{ title: "Atividades - Atlas" }] }),
+  validateSearch: (search: Record<string, unknown>): { activity?: string } => ({
+    activity: typeof search.activity === "string" ? search.activity : undefined,
+  }),
   component: ActivitiesPage,
 });
 
@@ -111,6 +115,9 @@ function parseList(value: string) {
 
 function ActivitiesPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const { activity: activityId } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [view, setView] = useState<"kanban" | "list" | "organize">("list");
   const [open, setOpen] = useState(false);
   const [datePreset, setDatePreset] = useState<"all" | "week" | "fortnight" | "month" | "custom">(
@@ -129,10 +136,22 @@ function ActivitiesPage() {
   const [filterTag, setFilterTag] = useState<string>("all");
   const [search, setSearch] = useState("");
 
-  const { data: activities = [] } = useQuery({
+  const { data: activities = [], isPending: activitiesLoading } = useQuery({
     queryKey: ["activities"],
     queryFn: () => listActivities(),
   });
+  const openedActivity = activities.find((activity) => activity.id === activityId);
+  const canEditOpenedActivity =
+    openedActivity?.created_by === user?.id ||
+    user?.roles?.includes("admin") ||
+    user?.roles?.includes("gestor");
+  const activeActivity = editing ?? (canEditOpenedActivity ? openedActivity : undefined);
+
+  function closeActivityDialog() {
+    setOpen(false);
+    setEditing(null);
+    if (activityId) void navigate({ search: {}, replace: true });
+  }
 
   const { data: projects = [] } = useQuery({
     queryKey: ["projects-min"],
@@ -256,17 +275,16 @@ function ActivitiesPage() {
       if (normalizedPayload.status === "concluida" && !normalizedPayload.completed_at) {
         normalizedPayload.completed_at = new Date().toISOString();
       }
-      if (editing) {
-        await updateActivity(editing.id, normalizedPayload);
+      if (activeActivity) {
+        await updateActivity(activeActivity.id, normalizedPayload);
       } else {
         await createActivity(normalizedPayload);
       }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["activities"] });
-      setOpen(false);
-      setEditing(null);
-      toast.success(editing ? "Atividade atualizada" : "Atividade criada");
+      closeActivityDialog();
+      toast.success(activeActivity ? "Atividade atualizada" : "Atividade criada");
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
@@ -298,6 +316,7 @@ function ActivitiesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["activities"] });
+      qc.invalidateQueries({ queryKey: ["github-items"] });
       toast.success("Removida");
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
@@ -319,10 +338,10 @@ function ActivitiesPage() {
           </p>
         </div>
         <Dialog
-          open={open}
+          open={open || Boolean(activityId)}
           onOpenChange={(v) => {
-            setOpen(v);
-            if (!v) setEditing(null);
+            if (v) setOpen(true);
+            else closeActivityDialog();
           }}
         >
           <DialogTrigger asChild>
@@ -333,17 +352,29 @@ function ActivitiesPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle>{editing ? "Editar atividade" : "Nova atividade"}</DialogTitle>
+              <DialogTitle>
+                {activeActivity
+                  ? "Editar atividade"
+                  : activityId
+                    ? (openedActivity?.name ?? "Atividade")
+                    : "Nova atividade"}
+              </DialogTitle>
               <DialogDescription>
-                {editing
+                {activeActivity
                   ? "Atualize os dados e o andamento da atividade."
-                  : "Comece pelo nome. Os demais campos podem ser preenchidos depois."}
+                  : activityId
+                    ? openedActivity
+                      ? labelOf(ACTIVITY_STATUSES, openedActivity.status)
+                      : activitiesLoading
+                        ? "Carregando atividade…"
+                        : "Atividade indisponível."
+                    : "Comece pelo nome. Os demais campos podem ser preenchidos depois."}
               </DialogDescription>
             </DialogHeader>
-            {editing ? (
+            {activeActivity ? (
               <ActivityForm
-                key={editing.id}
-                initial={editing}
+                key={activeActivity.id}
+                initial={activeActivity}
                 projects={projects}
                 requesters={requesters}
                 categories={categories}
@@ -352,6 +383,10 @@ function ActivitiesPage() {
                 onSubmit={(v) => upsert.mutate(v)}
                 loading={upsert.isPending}
               />
+            ) : activityId ? (
+              openedActivity?.description && (
+                <p className="whitespace-pre-wrap text-sm">{openedActivity.description}</p>
+              )
             ) : (
               <ActivityQuickForm
                 projects={projects}
@@ -1294,6 +1329,7 @@ function ActivityForm({
               <input
                 type="checkbox"
                 checked={form.has_github}
+                disabled={Boolean(initial?.github_issue_id)}
                 onChange={(e) => setForm({ ...form, has_github: e.target.checked })}
               />
               <GitBranch className="h-3.5 w-3.5" /> Possui repositório GitHub
@@ -1314,11 +1350,13 @@ function ActivityForm({
                   <Input
                     placeholder="Nº Issue"
                     value={form.github_issue_number}
+                    readOnly={Boolean(initial?.github_issue_id)}
                     onChange={(e) => setForm({ ...form, github_issue_number: e.target.value })}
                   />
                   <Input
                     placeholder="URL Issue"
                     value={form.github_issue_url}
+                    readOnly={Boolean(initial?.github_issue_id)}
                     onChange={(e) => setForm({ ...form, github_issue_url: e.target.value })}
                   />
                   <Input

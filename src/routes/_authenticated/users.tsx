@@ -9,7 +9,11 @@ import {
   updateEmailConfig,
   updateManagedUser,
 } from "@/integrations/api/auth";
-import { getGithubAppConfig, updateGithubAppConfig } from "@/integrations/api/personal";
+import {
+  getGithubAppConfig,
+  updateGithubAppConfig,
+  type GithubIssueSyncMode,
+} from "@/integrations/api/personal";
 import { getErrorMessage } from "@/lib/error-message";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,15 +36,17 @@ function UsersPage() {
   const [saving, setSaving] = useState(false);
   const [savingEmailConfig, setSavingEmailConfig] = useState(false);
   const [savingGithubConfig, setSavingGithubConfig] = useState(false);
+  const [editedSyncMode, setEditedSyncMode] = useState<GithubIssueSyncMode>();
   const { data, isLoading } = useQuery({
     queryKey: ["managed-users"],
     queryFn: listManagedUsers,
   });
   const { data: emailConfig } = useQuery({ queryKey: ["email-config"], queryFn: getEmailConfig });
-  const { data: githubAppConfig } = useQuery({
+  const { data: githubAppConfig, isPending: loadingGithubConfig } = useQuery({
     queryKey: ["github-app-config"],
     queryFn: getGithubAppConfig,
   });
+  const githubSyncMode = editedSyncMode ?? githubAppConfig?.issue_sync_mode ?? "webhook";
   const users = data?.data ?? [];
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
@@ -92,13 +98,22 @@ function UsersPage() {
     const form = new FormData(formElement);
     setSavingGithubConfig(true);
     try {
+      const privateKey = form.get("github_app_private_key");
+      if (privateKey instanceof File && privateKey.size > 16_384) {
+        throw new Error("Selecione o arquivo PEM gerado pela GitHub App.");
+      }
       await updateGithubAppConfig({
         client_id: String(form.get("github_client_id") ?? "").trim(),
         client_secret: String(form.get("github_client_secret") ?? "").trim() || undefined,
+        webhook_secret: String(form.get("github_webhook_secret") ?? "").trim() || undefined,
+        private_key:
+          privateKey instanceof File && privateKey.size ? await privateKey.text() : undefined,
+        issue_sync_mode: githubSyncMode,
         redirect_uri: String(form.get("github_redirect_uri") ?? "").trim(),
       });
       await queryClient.invalidateQueries({ queryKey: ["github-app-config"] });
       formElement.reset();
+      setEditedSyncMode(undefined);
       toast.success("Configuração do GitHub App salva no servidor.");
     } catch (error) {
       toast.error(getErrorMessage(error, "Não foi possível salvar a configuração do GitHub."));
@@ -298,7 +313,7 @@ function UsersPage() {
               />
             </div>
             <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="github_redirect_uri">Callback URL</Label>
+              <Label htmlFor="github_redirect_uri">Callback URL do login</Label>
               <Input
                 id="github_redirect_uri"
                 name="github_redirect_uri"
@@ -309,13 +324,68 @@ function UsersPage() {
                 placeholder="https://atlas.exemplo.com/api/github/callback"
               />
             </div>
-            <Button type="submit" className="md:col-span-2" disabled={savingGithubConfig}>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="github_issue_sync_mode">Como acompanhar o fechamento de Issues</Label>
+              <select
+                id="github_issue_sync_mode"
+                value={githubSyncMode}
+                disabled={savingGithubConfig || loadingGithubConfig}
+                onChange={(event) =>
+                  setEditedSyncMode(event.target.value === "polling" ? "polling" : "webhook")
+                }
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="webhook">Webhook</option>
+                <option value="polling">Consulta a cada 2 minutos (Atlas privado)</option>
+              </select>
+            </div>
+            {githubSyncMode === "polling" ? (
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="github_app_private_key">Chave privada da GitHub App (.pem)</Label>
+                <Input
+                  id="github_app_private_key"
+                  name="github_app_private_key"
+                  type="file"
+                  accept=".pem"
+                  required={!githubAppConfig?.private_key_configured}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {githubAppConfig?.private_key_configured
+                    ? "Chave salva. Selecione outro arquivo para trocá-la."
+                    : "Na GitHub App, gere uma chave em General → Private keys e selecione o arquivo baixado."}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="github_webhook_secret">Segredo do webhook</Label>
+                <Input
+                  id="github_webhook_secret"
+                  name="github_webhook_secret"
+                  type="password"
+                  maxLength={500}
+                  autoComplete="new-password"
+                  placeholder={
+                    githubAppConfig?.webhook_secret_configured
+                      ? "Já salvo"
+                      : "Secret do webhook da GitHub App"
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Use o mesmo segredo na GitHub App e configure a URL do webhook do Atlas com o
+                  caminho <code>/api/github/webhook</code>.
+                </p>
+              </div>
+            )}
+            <Button
+              type="submit"
+              className="md:col-span-2"
+              disabled={savingGithubConfig || loadingGithubConfig}
+            >
               {savingGithubConfig ? "Salvando…" : "Salvar integração GitHub"}
             </Button>
           </form>
           <p className="text-xs text-muted-foreground">
-            A configuração é global; cada usuário precisa autorizar sua conta separadamente. A tela
-            GitHub do Atlas só consulta Issues e PRs, sem criar nem alterar conteúdo.
+            Cada usuário autoriza a própria conta para consultar Issues e Pull Requests.
           </p>
         </CardContent>
       </Card>

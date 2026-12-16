@@ -2,10 +2,13 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 import { Router, type Request, type Response } from "express";
 import type { ExecuteValues, Pool, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
-import { env } from "../config/env.js";
+import { env, githubIssueSyncModeSchema } from "../config/env.js";
 import { savePrivateConfig } from "../config/store.js";
 import { getPool } from "../db/pool.js";
 import { listProjects } from "../domain/repository.js";
+import { activityBaseSchema } from "../domain/schemas.js";
+import { attachGithubIssue, visibleGithubActivityLinks } from "../domain/github-activities.js";
+import { githubAppSigningKey } from "../github/installations.js";
 import { requireAuth, requireRoles, type AuthenticatedRequest } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rate-limit.js";
 
@@ -23,12 +26,44 @@ const githubConfigSchema = z.object({
   client_id: z.string().trim().min(1).max(255),
   client_secret: z.string().trim().max(500).optional(),
   redirect_uri: z.string().trim().url().max(500),
+  webhook_secret: z.string().trim().min(1).max(500).optional(),
+  private_key: z.string().trim().min(1).max(16_384).optional(),
+  issue_sync_mode: githubIssueSyncModeSchema.optional(),
 });
 
 const githubItemsQuerySchema = z.object({
   kind: z.enum(["issues", "pulls"]).default("issues"),
   scope: z.enum(["assigned", "created"]).default("assigned"),
   state: z.enum(["open", "closed", "all"]).default("open"),
+});
+
+const githubIssueParams = z.object({
+  owner: z.string().regex(/^[\w-]{1,100}$/),
+  repo: z
+    .string()
+    .regex(/^[\w.-]{1,100}$/)
+    .refine((value) => value !== "." && value !== ".."),
+  number: z.coerce.number().int().positive().safe(),
+});
+
+const githubIssueLinkSchema = z.union([
+  z.object({ activity_id: z.string().uuid() }).strict(),
+  z
+    .object({
+      activity: activityBaseSchema.pick({ name: true, description: true, project_id: true }),
+    })
+    .strict(),
+]);
+
+const githubIssueDetailsSchema = z.object({
+  id: z.number().int().positive().safe(),
+  number: z.number().int().positive().safe(),
+  html_url: z.string().url(),
+  repository_url: z.string().url(),
+  title: z.string(),
+  body: z.string().nullish(),
+  closed_at: z.string().datetime({ offset: true }).nullish(),
+  pull_request: z.unknown().optional(),
 });
 
 type PersonalNoteRow = RowDataPacket & {
@@ -253,10 +288,20 @@ async function githubApi<T>(token: string, url: string): Promise<T> {
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) {
-    if (response.status === 401)
-      throw new Error("GitHub authorization expired; reconnect the account");
-    if (response.status === 403 && response.headers.has("x-ratelimit-remaining")) {
-      throw new Error("GitHub rate limit reached; try again later");
+    if (response.status === 401) {
+      throw Object.assign(new Error("Reconecte sua conta GitHub para continuar."), { status: 409 });
+    }
+    if (
+      response.status === 429 ||
+      (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0")
+    ) {
+      throw Object.assign(
+        new Error("Limite de consultas do GitHub atingido. Tente novamente mais tarde."),
+        { status: 429 },
+      );
+    }
+    if (response.status === 403 || response.status === 404) {
+      throw Object.assign(new Error("Item indisponível para esta conta GitHub."), { status: 404 });
     }
     throw new Error("GitHub could not load these items");
   }
@@ -292,11 +337,41 @@ function gitHubFailureRedirect(req: Request, res: Response) {
   return res.redirect(302, getFrontendUrl(req, "error"));
 }
 
+async function loadGithubIssue(req: Request, pool: Pool) {
+  const { owner, repo, number } = githubIssueParams.parse(req.params);
+  const connected = await getValidGithubToken(pool, authOf(req).userId);
+  if (!connected) {
+    throw Object.assign(new Error("Conecte novamente sua conta GitHub para continuar."), {
+      status: 409,
+    });
+  }
+  const url = `https://api.github.com/repos/${owner}/${repo}/issues/${number}`;
+  const issue = githubIssueDetailsSchema.parse(await githubApi(connected.token, url));
+  const repository = repositoryName(issue.repository_url);
+  if (issue.pull_request || !repository) {
+    throw Object.assign(new Error("Issue do GitHub não encontrada."), { status: 404 });
+  }
+  return {
+    id: issue.id,
+    number: issue.number,
+    title: issue.title.slice(0, 255),
+    description: issue.body?.slice(0, 5000) ?? "",
+    description_truncated: (issue.body?.length ?? 0) > 5000,
+    repository,
+    url: issue.html_url,
+    repoUrl: `https://github.com/${repository}`,
+    closedAt: issue.closed_at ? new Date(issue.closed_at) : null,
+  };
+}
+
 githubRouter.get("/app-config", requireRoles("admin"), (_req, res) => {
   return res.json({
     configured: isGithubAppConfigured(),
     client_id: env.GITHUB_APP_CLIENT_ID ?? "",
     client_secret_configured: Boolean(env.GITHUB_APP_CLIENT_SECRET),
+    webhook_secret_configured: Boolean(env.GITHUB_WEBHOOK_SECRET),
+    private_key_configured: Boolean(env.GITHUB_APP_PRIVATE_KEY),
+    issue_sync_mode: env.GITHUB_ISSUE_SYNC_MODE,
     redirect_uri:
       env.GITHUB_APP_REDIRECT_URI ??
       (env.PUBLIC_APP_URL ? `${env.PUBLIC_APP_URL.replace(/\/$/, "")}/api/github/callback` : ""),
@@ -307,16 +382,15 @@ githubRouter.put("/app-config", requireRoles("admin"), async (req, res, next) =>
   try {
     const config = githubConfigSchema.parse(req.body);
     const secret = config.client_secret || env.GITHUB_APP_CLIENT_SECRET;
+    const changedApp = Boolean(
+      env.GITHUB_APP_CLIENT_ID && config.client_id !== env.GITHUB_APP_CLIENT_ID,
+    );
     if (!secret) {
       return res.status(400).json({
         error: { message: "Informe o segredo da GitHub App", status: 400 },
       });
     }
-    if (
-      env.GITHUB_APP_CLIENT_ID &&
-      config.client_id !== env.GITHUB_APP_CLIENT_ID &&
-      !config.client_secret
-    ) {
+    if (changedApp && !config.client_secret) {
       return res.status(400).json({
         error: { message: "Informe o segredo ao trocar o Client ID", status: 400 },
       });
@@ -327,10 +401,27 @@ githubRouter.put("/app-config", requireRoles("admin"), async (req, res, next) =>
         error: { message: "HTTPS é obrigatório para conectar ao GitHub em produção", status: 400 },
       });
     }
+    const mode = config.issue_sync_mode ?? env.GITHUB_ISSUE_SYNC_MODE;
+    const key = config.private_key ?? (changedApp ? undefined : env.GITHUB_APP_PRIVATE_KEY);
+    if (config.private_key || mode === "polling") {
+      try {
+        githubAppSigningKey(key ?? "");
+      } catch {
+        return res.status(400).json({
+          error: {
+            message: "Selecione um arquivo PEM válido com a chave privada da GitHub App.",
+            status: 400,
+          },
+        });
+      }
+    }
     await savePrivateConfig({
       GITHUB_APP_CLIENT_ID: config.client_id,
       GITHUB_APP_CLIENT_SECRET: secret,
       GITHUB_APP_REDIRECT_URI: callback.toString(),
+      GITHUB_ISSUE_SYNC_MODE: mode,
+      ...(config.private_key || changedApp ? { GITHUB_APP_PRIVATE_KEY: key ?? "" } : {}),
+      ...(config.webhook_secret ? { GITHUB_WEBHOOK_SECRET: config.webhook_secret } : {}),
     });
     return res.json({ saved: true });
   } catch (error) {
@@ -554,6 +645,11 @@ githubRouter.get(
       searchUrl.searchParams.set("order", "desc");
       searchUrl.searchParams.set("per_page", "100");
       const search = await githubApi<GithubSearchResult>(connected.token, searchUrl.toString());
+      const linkedActivities = await visibleGithubActivityLinks(
+        pool,
+        (search.items ?? []).filter((item) => !item.pull_request).map((item) => item.id),
+        auth,
+      );
 
       const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
       const projectResult = await listProjects(
@@ -583,6 +679,7 @@ githubRouter.get(
           comments: item.comments ?? 0,
           updated_at: item.updated_at,
           is_pull_request: Boolean(item.pull_request),
+          activity_id: linkedActivities.get(item.id) ?? null,
         };
       });
       return res.json({
@@ -595,6 +692,67 @@ githubRouter.get(
     }
   },
 );
+
+githubRouter.get("/issues/:owner/:repo/:number", async (req, res) => {
+  const pool = getPoolOrRespond(res);
+  if (!pool) return;
+  const issue = await loadGithubIssue(req, pool);
+  const auth = authOf(req);
+  const canManageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  let offset = 0;
+  let projectId: string | null = null;
+  while (!projectId) {
+    const projects = await listProjects(
+      pool,
+      { limit: 100, offset },
+      auth.userId,
+      auth.email,
+      canManageAll,
+    );
+    projectId =
+      projects.data.find(
+        (project) => repositoryFromProjectUrl(project.github_repo_url) === issue.repository,
+      )?.id ?? null;
+    offset += projects.data.length;
+    if (!projects.data.length || offset >= projects.total) break;
+  }
+  return res.json({
+    title: issue.title,
+    description: issue.description,
+    description_truncated: issue.description_truncated,
+    repository: issue.repository,
+    url: issue.url,
+    number: issue.number,
+    project_id: projectId,
+  });
+});
+
+githubRouter.post("/issues/:owner/:repo/:number/activity", async (req, res) => {
+  const pool = getPoolOrRespond(res);
+  if (!pool) return;
+  const input = githubIssueLinkSchema.parse(req.body);
+  const issue = await loadGithubIssue(req, pool);
+  const auth = authOf(req);
+  if ("activity" in input && input.activity.project_id) {
+    const projects = await listProjects(
+      pool,
+      { id: input.activity.project_id, limit: 1, offset: 0 },
+      auth.userId,
+      auth.email,
+      auth.roles.includes("admin") || auth.roles.includes("gestor"),
+    );
+    if (!projects.data.length) {
+      return res.status(404).json({ error: { message: "Projeto não encontrado.", status: 404 } });
+    }
+  }
+  const result = await attachGithubIssue(
+    pool,
+    issue,
+    "activity" in input ? { activity: activityBaseSchema.parse(input.activity) } : input,
+    auth,
+  );
+  return res.status("activity" in input && !result.already_linked ? 201 : 200).json(result);
+});
 
 personalRouter.get("/notes", async (req, res, next) => {
   const pool = getPoolOrRespond(res);

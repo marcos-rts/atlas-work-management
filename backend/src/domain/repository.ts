@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Pool, ResultSetHeader } from "mysql2/promise";
+import type { Pool, PoolConnection, ResultSetHeader } from "mysql2/promise";
 import type { ActivityRow, DashboardSummary, ProjectRow, RequesterRow } from "./types.js";
 import type {
   ActivityInput,
@@ -10,7 +10,7 @@ import type {
   ListRequestersQuery,
 } from "./schemas.js";
 
-async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
+async function queryRows<T>(pool: Pool | PoolConnection, sql: string, values: unknown[] = []) {
   const db = pool as unknown as {
     query: (...args: unknown[]) => Promise<[unknown, unknown]>;
     execute: (...args: unknown[]) => Promise<[unknown, unknown]>;
@@ -19,7 +19,7 @@ async function queryRows<T>(pool: Pool, sql: string, values: unknown[] = []) {
   return rows as T[];
 }
 
-async function execute(pool: Pool, sql: string, values: unknown[] = []) {
+async function execute(pool: Pool | PoolConnection, sql: string, values: unknown[] = []) {
   const db = pool as unknown as {
     query: (...args: unknown[]) => Promise<[unknown, unknown]>;
     execute: (...args: unknown[]) => Promise<[unknown, unknown]>;
@@ -84,7 +84,7 @@ function normalizeGithubArray(value: unknown) {
   return items.length ? items : [];
 }
 
-async function findProjectGithubById(pool: Pool, projectId: string) {
+async function findProjectGithubById(pool: Pool | PoolConnection, projectId: string) {
   const rows = await queryRows<{
     has_github: number | boolean;
     github_repo_url: string | null;
@@ -122,6 +122,11 @@ export async function listProjects(
   if (params.status) {
     where.push("status = ?");
     values.push(params.status);
+  }
+
+  if (params.id) {
+    where.push("id = ?");
+    values.push(params.id);
   }
 
   const whereClause = where.length ? `WHERE ${where.join(" AND ")}` : "";
@@ -329,9 +334,12 @@ export async function listActivities(
   const where: string[] = canManageAll
     ? []
     : [
-        "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
+        params.editable_only
+          ? "created_by = ?"
+          : "(created_by = ? OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)) OR JSON_CONTAINS(COALESCE(shared_with, JSON_ARRAY()), JSON_QUOTE(?)))",
       ];
-  const values: unknown[] = canManageAll ? [] : [userId, userId, userEmail];
+  const values: unknown[] = canManageAll ? [] : [userId];
+  if (!canManageAll && !params.editable_only) values.push(userId, userEmail);
 
   if (params.status) {
     where.push("status = ?");
@@ -392,7 +400,11 @@ export async function listActivities(
   return { data, total };
 }
 
-export async function createActivity(pool: Pool, input: ActivityInput, createdBy: string | null) {
+export async function createActivity(
+  pool: Pool | PoolConnection,
+  input: ActivityInput,
+  createdBy: string | null,
+) {
   const id = randomUUID();
   const tags = Array.isArray(input.tags)
     ? input.tags.filter((tag): tag is string => typeof tag === "string")
@@ -491,8 +503,9 @@ export async function updateActivity(
     `UPDATE activities SET
       name = ?, description = ?, category = ?, activity_type = ?, status = ?, external_id = ?, demand_code = ?,
       start_at = ?, due_at = ?, completed_at = ?, estimated_hours = ?, spent_hours = ?, priority = ?, urgency = ?, impact = ?,
-      project_id = ?, requester_id = ?, assignee_id = ?, has_github = ?, github_repo_url = ?, github_collaborators = ?, github_issue_number = ?,
-      github_issue_url = ?, github_pr_number = ?, github_pr_url = ?, tags = ?, shared_with = ?, notes = ?
+      project_id = ?, requester_id = ?, assignee_id = ?, has_github = IF(github_issue_id IS NULL, ?, 1),
+      github_repo_url = ?, github_collaborators = ?, github_issue_number = IF(github_issue_id IS NULL, ?, github_issue_number),
+      github_issue_url = IF(github_issue_id IS NULL, ?, github_issue_url), github_pr_number = ?, github_pr_url = ?, tags = ?, shared_with = ?, notes = ?
     WHERE id = ? AND (created_by = ? OR ? = 1)`,
     [
       input.name ?? null,

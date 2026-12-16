@@ -2,6 +2,42 @@
 
 Todas as mudanças relevantes deste projeto.
 
+## [1.2.0](https://github.com/marcos-rts/atlas-work-management/compare/v1.1.1...v1.2.0) (2026-12-16)
+
+
+### Documentação
+
+* **github:** adicionar instruções para criar e vincular atividades ([a634823](https://github.com/marcos-rts/atlas-work-management/commit/a634823e472531a5033248a8e3985ca049546ef1)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+* **github:** adicionar suporte para configuração ([5f8dae5](https://github.com/marcos-rts/atlas-work-management/commit/5f8dae5d3cd343be2ba646b078d6b9e622cee1ff))
+* **issue:** abertura da issue ([942365b](https://github.com/marcos-rts/atlas-work-management/commit/942365b9b83cdb0488f8aaff7a3023861a5fa9e1)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+
+
+### Funcionalidades
+
+* adicionar colunas para integração de issues do GitHub nas atividades [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([02a2022](https://github.com/marcos-rts/atlas-work-management/commit/02a2022f45f6fbfdf71091294bd3d03c6958cdbe))
+* adicionar suporte para GITHUB_WEBHOOK_SECRET na configuração do ambiente [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([eb4ac31](https://github.com/marcos-rts/atlas-work-management/commit/eb4ac31fd2c40ff39c9f3223be55e25cd726ae54))
+* **github:** adicionar diálogo ([038e3cd](https://github.com/marcos-rts/atlas-work-management/commit/038e3cd11469a3f758f895737fdd58cbdc736b85)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+* **github:** adicionar diálogo ([a512fe4](https://github.com/marcos-rts/atlas-work-management/commit/a512fe4879187939d6633d6c4ee5d3cf140ff996)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+* **github:** adicionar rota para webhook do GitHub na aplicação [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([465eb3f](https://github.com/marcos-rts/atlas-work-management/commit/465eb3fdade67414d96ac94ca72faaf1d5c56e25))
+* **github:** adicionar suporte para chave privada do GitHub e modo de sincronização de Issues [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([1e3edb5](https://github.com/marcos-rts/atlas-work-management/commit/1e3edb58a8d30c4eee4031feef61b30787b75638))
+* **github:** adicionar suporte para configuração de modo de sincronização de issues [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([f6d6789](https://github.com/marcos-rts/atlas-work-management/commit/f6d6789ffdce06730ed569b4b3f85bdeec943227))
+* **github:** adicionar suporte para consulta de atividades vinculadas a issues do GitHub [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([0453886](https://github.com/marcos-rts/atlas-work-management/commit/045388673d117b0fe32127d45a6b4b1af4d6b847))
+* **github:** adicionar suporte para modo de sincronização de issues na configuração do GitHub [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([e5d9a9a](https://github.com/marcos-rts/atlas-work-management/commit/e5d9a9a05e52395305ec78d7f8a7e25572d10674))
+* **github:** adicionar suporte para vinculação ([039f69d](https://github.com/marcos-rts/atlas-work-management/commit/039f69d8da459ebecdd1b368306b1d991a8382ad)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+* **github:** adicionar verificação para modo de sincronização de Issues no webhook [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([67dcc2c](https://github.com/marcos-rts/atlas-work-management/commit/67dcc2cab580bb9954fb0fa31620b3d29fdca9e8))
+* **github:** implementar cliente para integração com instalações do GitHub [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([3da3cb9](https://github.com/marcos-rts/atlas-work-management/commit/3da3cb9cb92cd1451f44fb97b0b292dd3a30d4ea))
+* **github:** implementar polling de Issues do GitHub [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([62e1201](https://github.com/marcos-rts/atlas-work-management/commit/62e1201aab552aa1713357cbbf08b8802aeaaf13))
+* **github:** implementar webhook para fechamento de issues do GitHub [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([f393274](https://github.com/marcos-rts/atlas-work-management/commit/f3932747360f83ea6452bbf43e405fbf530ee713))
+* **github:** iniciar polling de Issues do GitHub ao iniciar o servidor [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([70923bb](https://github.com/marcos-rts/atlas-work-management/commit/70923bb6d329afd1dbba8afc15ab7e86308363fa))
+* **github:** integrar campos de issues do GitHub nas atividades [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([1d7acd3](https://github.com/marcos-rts/atlas-work-management/commit/1d7acd384d118f15972bfbff00ab28317408e914))
+* **github:** integrar importação e vinculação de Issues do GitHub nas atividades [#15](https://github.com/marcos-rts/atlas-work-management/issues/15) ([9fc5f1d](https://github.com/marcos-rts/atlas-work-management/commit/9fc5f1dc2c38c8acc8690193fa04233283898fd2))
+* integrar atividades do GitHub com Issues ([42f9855](https://github.com/marcos-rts/atlas-work-management/commit/42f985543870866b5aaff350254042740baf51cd)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+
+
+### Manutenção
+
+* **merge:** merge branchs ([24021b9](https://github.com/marcos-rts/atlas-work-management/commit/24021b91915d3af6b24d2412d0eaf943a31615e5)), closes [#15](https://github.com/marcos-rts/atlas-work-management/issues/15)
+
 ### [1.1.1](https://github.com/marcos-rts/atlas-work-management/compare/v1.1.0...v1.1.1) (2026-12-15)
 
 

@@ -3,6 +3,7 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { applyConfiguredMigrations, getInstallTokenForStartup } from "./routes/setup.js";
 import { getBootstrapCodeForStartup } from "./routes/auth.js";
+import { startGithubIssuePolling } from "./domain/github-issue-polling.js";
 
 const app = createApp();
 
@@ -29,6 +30,7 @@ async function start() {
 
   app.listen(env.PORT, () => {
     console.log(`[atlas-api] listening on port ${env.PORT} (${env.NODE_ENV})`);
+    startGithubIssuePolling();
   });
 }
 
