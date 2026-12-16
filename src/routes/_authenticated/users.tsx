@@ -95,6 +95,7 @@ function UsersPage() {
       await updateGithubAppConfig({
         client_id: String(form.get("github_client_id") ?? "").trim(),
         client_secret: String(form.get("github_client_secret") ?? "").trim() || undefined,
+        webhook_secret: String(form.get("github_webhook_secret") ?? "").trim() || undefined,
         redirect_uri: String(form.get("github_redirect_uri") ?? "").trim(),
       });
       await queryClient.invalidateQueries({ queryKey: ["github-app-config"] });
@@ -309,13 +310,32 @@ function UsersPage() {
                 placeholder="https://atlas.exemplo.com/api/github/callback"
               />
             </div>
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="github_webhook_secret">Segredo do webhook</Label>
+              <Input
+                id="github_webhook_secret"
+                name="github_webhook_secret"
+                type="password"
+                maxLength={500}
+                autoComplete="new-password"
+                placeholder={
+                  githubAppConfig?.webhook_secret_configured
+                    ? "Já salvo"
+                    : "Secret do webhook da GitHub App"
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                Use o mesmo segredo na GitHub App e configure a URL do webhook do Atlas com o
+                caminho
+                <code className="ml-1">/api/github/webhook</code>.
+              </p>
+            </div>
             <Button type="submit" className="md:col-span-2" disabled={savingGithubConfig}>
               {savingGithubConfig ? "Salvando…" : "Salvar integração GitHub"}
             </Button>
           </form>
           <p className="text-xs text-muted-foreground">
-            A configuração é global; cada usuário precisa autorizar sua conta separadamente. A tela
-            GitHub do Atlas só consulta Issues e PRs, sem criar nem alterar conteúdo.
+            Cada usuário autoriza a própria conta para consultar Issues e Pull Requests.
           </p>
         </CardContent>
       </Card>
