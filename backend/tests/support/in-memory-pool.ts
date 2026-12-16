@@ -79,6 +79,9 @@ type ActivityRow = {
   github_collaborators: string[];
   github_issue_number: string | null;
   github_issue_url: string | null;
+  github_issue_id?: number;
+  github_issue_linked_at?: Date;
+  github_issue_last_closed_at?: Date | null;
   github_pr_number: string | null;
   github_pr_url: string | null;
   tags: string[];
@@ -209,6 +212,7 @@ function rowsResult<T>(rows: T[]) {
 }
 
 export class InMemoryMysqlPool {
+  readonly githubTokens = new Map<string, string>();
   private state: DbState = {
     users: new Map(),
     profiles: new Map(),
@@ -257,6 +261,11 @@ export class InMemoryMysqlPool {
 
     if (normalized === "SELECT 1") {
       return rowsResult([{ 1: 1 }]);
+    }
+
+    if (normalized.includes("FROM user_github_connections WHERE user_id = ?")) {
+      const token = this.githubTokens.get(String(values[0]));
+      return rowsResult(token ? [{ github_login: "tester", access_token_encrypted: token }] : []);
     }
 
     if (normalized.startsWith("SELECT is_active FROM users WHERE id = ?")) {
@@ -558,12 +567,20 @@ export class InMemoryMysqlPool {
 
     if (normalized.startsWith("SELECT * FROM projects")) {
       const hasStatus = normalized.includes("AND status = ?");
-      const status = hasStatus ? String(values[3] ?? "") : undefined;
-      const limitIndex = 3 + Number(hasStatus);
+      const scopeLength = normalized.includes("created_by = ?") ? 3 : 0;
+      const status = hasStatus ? String(values[scopeLength]) : undefined;
+      const hasId = /\bid = \?/.test(normalized);
+      const id = hasId ? values[scopeLength + Number(hasStatus)] : undefined;
+      const limitIndex = scopeLength + Number(hasStatus) + Number(hasId);
       const limit = Number(values[limitIndex] ?? 25);
       const offset = Number(values[limitIndex + 1] ?? 0);
       const rows = Array.from(this.state.projects.values())
-        .filter((row) => isVisibleTo(row, values) && (status ? row.status === status : true))
+        .filter(
+          (row) =>
+            (!scopeLength || isVisibleTo(row, values)) &&
+            (!status || row.status === status) &&
+            (!hasId || row.id === id),
+        )
         .sort((a, b) => b.created_at.getTime() - a.created_at.getTime())
         .slice(offset, offset + limit)
         .map((row) => ({ ...row }));
@@ -571,9 +588,15 @@ export class InMemoryMysqlPool {
     }
 
     if (normalized.startsWith("SELECT COUNT(*) AS total FROM projects")) {
-      const status = normalized.includes("AND status = ?") ? String(values[3] ?? "") : undefined;
+      const scopeLength = normalized.includes("created_by = ?") ? 3 : 0;
+      const status = /\bstatus = \?/.test(normalized) ? String(values[scopeLength]) : undefined;
+      const hasId = /\bid = \?/.test(normalized);
+      const id = hasId ? values[scopeLength + Number(Boolean(status))] : undefined;
       const total = Array.from(this.state.projects.values()).filter(
-        (row) => isVisibleTo(row, values) && (status ? row.status === status : true),
+        (row) =>
+          (!scopeLength || isVisibleTo(row, values)) &&
+          (!status || row.status === status) &&
+          (!hasId || row.id === id),
       ).length;
       return rowsResult([{ total }]);
     }
@@ -828,12 +851,105 @@ export class InMemoryMysqlPool {
       );
     }
 
-    if (normalized.startsWith("SELECT * FROM activities")) {
+    if (
+      normalized.startsWith("SELECT id, github_issue_id FROM activities WHERE github_issue_id IN")
+    ) {
+      const ids = values[0] as number[];
+      return rowsResult(
+        Array.from(this.state.activities.values()).filter(
+          (row) =>
+            ids.includes(row.github_issue_id ?? 0) &&
+            (!normalized.includes("created_by = ?") || isVisibleTo(row, values.slice(1))),
+        ),
+      );
+    }
+
+    if (
+      normalized.startsWith("SELECT id FROM activities WHERE github_issue_id = ?") ||
+      normalized.startsWith("SELECT id, status, github_issue_linked_at")
+    ) {
+      const activity = Array.from(this.state.activities.values()).find(
+        (row) => row.github_issue_id === values[0],
+      );
+      return rowsResult(activity ? [activity] : []);
+    }
+
+    if (normalized.startsWith("SELECT id FROM activities WHERE github_issue_id IS NULL")) {
+      const activities = Array.from(this.state.activities.values()).filter(
+        (row) =>
+          !row.github_issue_id &&
+          row.github_issue_url?.trim().replace(/\/+$/, "").toLowerCase() === values[0],
+      );
+      const activity = activities.find((row) => row.id === values[1]) ?? activities[0];
+      return rowsResult(activity ? [activity] : []);
+    }
+
+    if (normalized.startsWith("SELECT github_issue_id, github_issue_url FROM activities")) {
+      const activity = this.state.activities.get(String(values[0]));
+      return rowsResult(
+        activity && (activity.created_by === values[1] || values[2]) ? [activity] : [],
+      );
+    }
+
+    if (normalized.startsWith("UPDATE activities SET github_issue_id = ?")) {
+      const [issueId, linkedAt, closedAt, number, url, repo, id] = values as [
+        number,
+        Date,
+        Date | null,
+        string,
+        string,
+        string,
+        string,
+      ];
+      const activity = this.state.activities.get(id);
+      if (!activity) return resultHeader(0);
+      if (
+        Array.from(this.state.activities.values()).some(
+          (row) => row.id !== id && row.github_issue_id === issueId,
+        )
+      ) {
+        throw Object.assign(new Error("Duplicate GitHub Issue"), { code: "ER_DUP_ENTRY" });
+      }
+      this.state.activities.set(id, {
+        ...activity,
+        github_issue_id: issueId,
+        github_issue_linked_at: linkedAt,
+        github_issue_last_closed_at: closedAt,
+        github_issue_number: number,
+        github_issue_url: url,
+        github_repo_url: activity.github_repo_url || repo,
+        has_github: true,
+      });
+      return resultHeader();
+    }
+
+    if (normalized.startsWith("UPDATE activities SET github_issue_last_closed_at = ?")) {
+      const activity = this.state.activities.get(String(values[1]));
+      if (!activity) return resultHeader(0);
+      activity.github_issue_last_closed_at = values[0] as Date;
+      return resultHeader();
+    }
+
+    if (normalized.startsWith("UPDATE activities SET status = 'concluida'")) {
+      const activity = this.state.activities.get(String(values[1]));
+      if (!activity) return resultHeader(0);
+      activity.status = "concluida";
+      activity.completed_at = normalizeDateTime(values[0]);
+      return resultHeader();
+    }
+
+    if (
+      normalized.startsWith("SELECT * FROM activities") ||
+      normalized.startsWith("SELECT COUNT(*) AS total FROM activities")
+    ) {
+      const count = normalized.startsWith("SELECT COUNT");
+      const shared = normalized.includes("JSON_CONTAINS");
+      const owned = normalized.includes("created_by = ?");
       const clauses = normalized.includes("WHERE")
-        ? normalized.split(" WHERE ")[1].split(" ORDER BY ")[0].split(" AND ").slice(1)
+        ? normalized.split(" WHERE ")[1].split(" ORDER BY ")[0].split(" AND ").slice(Number(owned))
         : [];
       const filters: Array<{ key: string; value: string }> = [];
-      let index = 3;
+      let index = shared ? 3 : Number(owned);
       for (const clause of clauses) {
         if (clause === "status = ?")
           filters.push({ key: "status", value: String(values[index++]) });
@@ -859,64 +975,9 @@ export class InMemoryMysqlPool {
       }
       const limit = Number(values[index] ?? 25);
       const offset = Number(values[index + 1] ?? 0);
-      const rows = Array.from(this.state.activities.values())
-        .filter(
-          (row) =>
-            isVisibleTo(row, values) &&
-            filters.every((filter) => {
-              if (filter.key === "status") return row.status === filter.value;
-              if (filter.key === "priority") return row.priority === filter.value;
-              if (filter.key === "project_id") return row.project_id === filter.value;
-              if (filter.key === "requester_id") return row.requester_id === filter.value;
-              if (filter.key === "search") return row.name.toLowerCase().includes(filter.value);
-              const date = row[filter.key.startsWith("start") ? "start_at" : "due_at"];
-              if (!date) return false;
-              const timestamp = new Date(date).getTime();
-              if (filter.key.endsWith("from")) return timestamp >= new Date(filter.value).getTime();
-              return timestamp < new Date(filter.value).getTime() + 86400000;
-            }),
-        )
-        .sort(
-          (a, b) =>
-            b.priority_score - a.priority_score || b.created_at.getTime() - a.created_at.getTime(),
-        )
-        .slice(offset, offset + limit)
-        .map((row) => ({ ...row }));
-      return rowsResult(rows);
-    }
-
-    if (normalized.startsWith("SELECT COUNT(*) AS total FROM activities")) {
-      const clauses = normalized.includes("WHERE")
-        ? normalized.split(" WHERE ")[1].split(" AND ").slice(1)
-        : [];
-      const filters: Array<{ key: string; value: string }> = [];
-      let index = 3;
-      for (const clause of clauses) {
-        if (clause === "status = ?")
-          filters.push({ key: "status", value: String(values[index++]) });
-        else if (clause === "priority = ?")
-          filters.push({ key: "priority", value: String(values[index++]) });
-        else if (clause === "project_id = ?")
-          filters.push({ key: "project_id", value: String(values[index++]) });
-        else if (clause === "requester_id = ?")
-          filters.push({ key: "requester_id", value: String(values[index++]) });
-        else if (clause === "name LIKE ?")
-          filters.push({
-            key: "search",
-            value: String(values[index++]).replace(/%/g, "").toLowerCase(),
-          });
-        else if (clause === "start_at >= ?")
-          filters.push({ key: "start_from", value: String(values[index++]) });
-        else if (clause === "start_at < DATE_ADD(?, INTERVAL 1 DAY)")
-          filters.push({ key: "start_to", value: String(values[index++]) });
-        else if (clause === "due_at >= ?")
-          filters.push({ key: "due_from", value: String(values[index++]) });
-        else if (clause === "due_at < DATE_ADD(?, INTERVAL 1 DAY)")
-          filters.push({ key: "due_to", value: String(values[index++]) });
-      }
-      const total = Array.from(this.state.activities.values()).filter(
+      const matching = Array.from(this.state.activities.values()).filter(
         (row) =>
-          isVisibleTo(row, values) &&
+          (!owned || (shared ? isVisibleTo(row, values) : row.created_by === values[0])) &&
           filters.every((filter) => {
             if (filter.key === "status") return row.status === filter.value;
             if (filter.key === "priority") return row.priority === filter.value;
@@ -929,8 +990,16 @@ export class InMemoryMysqlPool {
             if (filter.key.endsWith("from")) return timestamp >= new Date(filter.value).getTime();
             return timestamp < new Date(filter.value).getTime() + 86400000;
           }),
-      ).length;
-      return rowsResult([{ total }]);
+      );
+      if (count) return rowsResult([{ total: matching.length }]);
+      const rows = matching
+        .sort(
+          (a, b) =>
+            b.priority_score - a.priority_score || b.created_at.getTime() - a.created_at.getTime(),
+        )
+        .slice(offset, offset + limit)
+        .map((row) => ({ ...row }));
+      return rowsResult(rows);
     }
 
     if (normalized.startsWith("INSERT INTO activities (")) {
@@ -1145,11 +1214,11 @@ export class InMemoryMysqlPool {
         project_id: projectId,
         requester_id: requesterId,
         assignee_id: assigneeId,
-        has_github: Boolean(hasGithub),
+        has_github: Boolean(hasGithub) || Boolean(row.github_issue_id),
         github_repo_url: githubRepoUrl,
         github_collaborators: asStringArray(githubCollaborators),
-        github_issue_number: githubIssueNumber,
-        github_issue_url: githubIssueUrl,
+        github_issue_number: row.github_issue_id ? row.github_issue_number : githubIssueNumber,
+        github_issue_url: row.github_issue_id ? row.github_issue_url : githubIssueUrl,
         github_pr_number: githubPrNumber,
         github_pr_url: githubPrUrl,
         tags: asStringArray(tags),
