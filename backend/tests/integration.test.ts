@@ -1,9 +1,20 @@
 import assert from "node:assert/strict";
-import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";
+import {
+  createCipheriv,
+  createHash,
+  createHmac,
+  generateKeyPairSync,
+  randomBytes,
+} from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
+import jwt from "jsonwebtoken";
 
+import { activityBaseSchema } from "../src/domain/schemas.js";
 import { InMemoryMysqlPool } from "./support/in-memory-pool.js";
 
 process.env.NODE_ENV = "test";
@@ -14,9 +25,18 @@ process.env.CORS_ORIGIN = "http://localhost:5173";
 const githubWebhookSecret = "integration-tests-webhook";
 process.env.GITHUB_WEBHOOK_SECRET = githubWebhookSecret;
 
-const [{ createApp }, { clearPoolOverride, setPoolOverride }] = await Promise.all([
+const [
+  { createApp },
+  { clearPoolOverride, getPool, setPoolOverride },
+  { env },
+  { createGithubIssuePoller },
+  { attachGithubIssue },
+] = await Promise.all([
   import("../src/app.js"),
   import("../src/db/pool.js"),
+  import("../src/config/env.js"),
+  import("../src/domain/github-issue-polling.js"),
+  import("../src/domain/github-activities.js"),
 ]);
 
 async function startServer() {
@@ -714,6 +734,170 @@ describe("backend integration", () => {
         linkedHistory.data.some((event: { summary: string }) =>
           event.summary.includes("não planejada"),
         ),
+      );
+    });
+  });
+
+  it("polls GitHub with an installation token in private mode and keeps manual status changes", async (test) => {
+    const directory = await mkdtemp(join(tmpdir(), "atlas-github-config-"));
+    const configPath = join(directory, "config.cfg");
+    const original = { ...env };
+    env.CONFIG_PATH = configPath;
+    test.after(async () => {
+      Object.assign(env, original);
+      await rm(configPath, { force: true });
+      await rmdir(directory);
+    });
+
+    const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const pem = privateKey.export({ format: "pem", type: "pkcs1" }).toString();
+    const clientId = "Iv.integration";
+    const atlasFetch = globalThis.fetch;
+    let tokenRequests = 0;
+    let conditionalRequests = 0;
+    const states = new Map<
+      number,
+      { state: "open" | "closed"; reason: string | null; etag: string }
+    >([
+      [1, { state: "closed", reason: "completed", etag: '"completed"' }],
+      [2, { state: "closed", reason: "not_planned", etag: '"not-planned"' }],
+    ]);
+    let closedAt: string;
+    test.mock.method(globalThis, "fetch", async (url: string, options?: RequestInit) => {
+      const path = new URL(url);
+      if (path.hostname !== "api.github.com") return atlasFetch(url, options);
+      const headers = new Headers(options?.headers);
+      const token = headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+      if (path.pathname === "/repos/acme/atlas/installation") {
+        jwt.verify(token, publicKey, { issuer: clientId, algorithms: ["RS256"] });
+        return Response.json({ id: 12345 });
+      }
+      if (path.pathname === "/app/installations/12345/access_tokens") {
+        jwt.verify(token, publicKey, { issuer: clientId, algorithms: ["RS256"] });
+        assert.equal(options?.method, "POST");
+        assert.deepEqual(JSON.parse(String(options?.body)), { permissions: { issues: "read" } });
+        tokenRequests++;
+        return Response.json(
+          {
+            token: "installation-test-token",
+            expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          },
+          { status: 201 },
+        );
+      }
+      assert.equal(token, "installation-test-token");
+      const number = Number(path.pathname.split("/").at(-1));
+      const issue = states.get(number);
+      assert.ok(issue);
+      if (headers.get("if-none-match") === issue.etag) {
+        conditionalRequests++;
+        return new Response(null, { status: 304 });
+      }
+      return Response.json(
+        {
+          id: 8000 + number,
+          state: issue.state,
+          state_reason: issue.reason,
+          closed_at: issue.state === "closed" ? closedAt : null,
+        },
+        { headers: { etag: issue.etag } },
+      );
+    });
+
+    await withServer(async ({ baseUrl, pool }) => {
+      const { loginCookie, userId } = await registerAndLogin(baseUrl);
+      await pool.execute("INSERT INTO user_roles (user_id, role) VALUES (?, ?)", [userId, "admin"]);
+      const headers = authHeaders(loginCookie);
+      const configUrl = `${baseUrl}/api/github/app-config`;
+      const configure = (mode: "webhook" | "polling", key?: string) =>
+        fetch(configUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify({
+            client_id: clientId,
+            client_secret: "test-client-secret",
+            redirect_uri: `${baseUrl}/api/github/callback`,
+            issue_sync_mode: mode,
+            private_key: key,
+          }),
+        });
+      assert.equal((await configure("polling", "invalid-key")).status, 400);
+      assert.equal((await configure("polling", pem)).status, 200);
+      const config = await jsonResponse(await fetch(configUrl, { headers }));
+      assert.equal(config.issue_sync_mode, "polling");
+      assert.equal(config.private_key_configured, true);
+      assert.equal(config.private_key, undefined);
+      const saved = JSON.parse(await readFile(configPath, "utf8"));
+      assert.equal(saved.GITHUB_ISSUE_SYNC_MODE, "polling");
+      assert.equal(saved.GITHUB_APP_PRIVATE_KEY, pem.trim());
+
+      const database = getPool()!;
+      const actor = {
+        userId,
+        roles: ["admin" as const],
+        email: "tester@atlas.test",
+        sessionId: "",
+      };
+      const createLinkedActivity = (number: number) =>
+        attachGithubIssue(
+          database,
+          {
+            id: 8000 + number,
+            number,
+            url: `https://github.com/acme/atlas/issues/${number}`,
+            repoUrl: "https://github.com/acme/atlas",
+            closedAt: null,
+          },
+          {
+            activity: activityBaseSchema.parse(
+              createActivityPayload({ name: `Atividade ${number}` }),
+            ),
+          },
+          actor,
+        );
+      const { id: completedId } = await createLinkedActivity(1);
+      const { id: manualId } = await createLinkedActivity(2);
+      closedAt = new Date(Date.now() + 1000).toISOString();
+      const activity = async (id: string) => {
+        const { data } = await jsonResponse(await fetch(`${baseUrl}/api/activities`, { headers }));
+        return data.find((row: { id: string }) => row.id === id);
+      };
+
+      const webhook = await fetch(`${baseUrl}/api/github/webhook`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: "{}",
+      });
+      assert.equal(webhook.status, 404);
+
+      const poll = createGithubIssuePoller();
+      await poll(database);
+      assert.equal(tokenRequests, 1);
+      assert.equal((await activity(completedId)).status, "concluida");
+      assert.equal((await activity(completedId)).completed_at, closedAt);
+      assert.equal((await activity(manualId)).status, "backlog");
+
+      states.set(1, { state: "open", reason: null, etag: '"reopened"' });
+      await poll(database);
+      assert.equal((await activity(completedId)).status, "concluida");
+      assert.equal(conditionalRequests, 1);
+      assert.equal(tokenRequests, 1);
+      const history = await jsonResponse(
+        await fetch(`${baseUrl}/api/activities/${completedId}/history`, { headers }),
+      );
+      assert.equal(
+        history.data.filter(
+          (event: { event_type: string }) => event.event_type === "github_issue_completed",
+        ).length,
+        1,
+      );
+
+      assert.equal((await configure("webhook")).status, 200);
+      await poll(database);
+      assert.equal(conditionalRequests, 1);
+      assert.equal(
+        (await jsonResponse(await fetch(configUrl, { headers }))).private_key_configured,
+        true,
       );
     });
   });

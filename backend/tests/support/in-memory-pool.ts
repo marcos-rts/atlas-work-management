@@ -865,6 +865,20 @@ export class InMemoryMysqlPool {
     }
 
     if (
+      normalized.startsWith(
+        "SELECT github_issue_id, github_issue_url FROM activities WHERE github_issue_id > ?",
+      )
+    ) {
+      const [cursor, limit] = values.map(Number);
+      return rowsResult(
+        Array.from(this.state.activities.values())
+          .filter((row) => (row.github_issue_id ?? 0) > cursor && row.github_issue_url)
+          .sort((left, right) => left.github_issue_id! - right.github_issue_id!)
+          .slice(0, limit),
+      );
+    }
+
+    if (
       normalized.startsWith("SELECT id FROM activities WHERE github_issue_id = ?") ||
       normalized.startsWith("SELECT id, status, github_issue_linked_at")
     ) {
