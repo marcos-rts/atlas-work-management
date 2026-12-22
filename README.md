@@ -26,6 +26,10 @@ O Diário e a conexão GitHub são privados por conta. Dados pessoais da integra
 
 ![Dashboard do Atlas](docs/images/dashboard.png)
 
+Veja também a [identidade visual do Atlas](docs/brand/identity.md), com versões da marca, paleta e arquivos vetoriais.
+
+![Identidade visual do Atlas](public/brand/atlas-social.svg)
+
 > A imagem atual foi capturada de uma instalação local com o espaço de trabalho vazio. Nenhum dado pessoal do Diário ou do GitHub está incluído.
 
 ## Como foi construído

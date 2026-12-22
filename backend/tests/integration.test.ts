@@ -505,6 +505,7 @@ describe("backend integration", () => {
           createActivityPayload({
             name: "Validar publicação",
             status: "concluida",
+            status_reason: "Publicação validada em produção.",
             completed_at: "2026-06-21T15:30",
             priority: "critica",
             urgency: "critica",
@@ -713,15 +714,31 @@ describe("backend integration", () => {
       assert.equal((await sendWebhook(1, "reopened", "reopened")).status, 204);
       assert.equal((await activity(importedId)).status, "concluida");
 
+      const rejected = await request(`/activities/${importedId}`, "PATCH", createActivityPayload());
+      assert.equal(rejected.status, 400);
+      assert.equal((await activity(importedId)).status, "concluida");
       const manualReopen = await request(
         `/activities/${importedId}`,
         "PATCH",
-        createActivityPayload(),
+        createActivityPayload({ status_reason: "Correção adicional solicitada." }),
       );
       assert.equal(manualReopen.status, 200);
       assert.equal((await activity(importedId)).github_issue_url, preview.url);
       assert.equal((await sendWebhook(1, "completed")).status, 204);
       assert.equal((await activity(importedId)).status, "backlog");
+      const comments = await jsonResponse(await request(`/activities/${importedId}/comments`));
+      assert.equal(comments.total, 2);
+      assert.ok(
+        comments.data.some(
+          (item: { author_id: string | null; content: string }) =>
+            item.author_id === null && item.content.includes("Issue fechada no GitHub"),
+        ),
+      );
+      assert.ok(
+        comments.data.some((item: { content: string }) =>
+          item.content.includes("Correção adicional solicitada."),
+        ),
+      );
       const history = await jsonResponse(await request(`/activities/${importedId}/history`));
       assert.equal(
         history.data.filter(

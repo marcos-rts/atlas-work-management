@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse">
+      <path d="M42 0H0v42" stroke="#263C37" stroke-opacity=".055" />
+    </pattern>
+    <pattern id="contours" width="260" height="200" patternUnits="userSpaceOnUse">
+      <path d="M-30 100C20 15 100 15 150 100s130 85 180 0M-30 125C20 40 100 40 150 125s130 85 180 0M-30 150C20 65 100 65 150 150s130 85 180 0" stroke="#366454" stroke-opacity=".11" stroke-width="2" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#F7F2E6" />
+  <rect width="1200" height="630" fill="url(#grid)" />
+  <path d="M685 0h515v630H685z" fill="url(#contours)" />
+  <path d="M719 522c83-38 86-137 151-165 69-30 125 38 193 2 49-26 55-87 101-115" stroke="#D29A45" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 17" />
+  <circle cx="719" cy="522" r="10" fill="#263C37" />
+  <circle cx="1064" cy="244" r="13" fill="#E7B965" stroke="#263C37" stroke-width="4" />
+  <rect x="112" y="150" width="76" height="76" rx="19" fill="#E7B965" />
+  <path d="m130.5 205 16.4-30.2a3.35 3.35 0 0 1 6.2 0l16.4 30.2" stroke="#263C37" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M138.5 190h22" stroke="#263C37" stroke-width="6.5" stroke-linecap="round" />
+  <circle cx="150" cy="163" r="4.5" fill="#F7F2E6" stroke="#263C37" stroke-width="2" />
+  <text x="211" y="206" fill="#263C37" font-family="Manrope, 'DM Sans', sans-serif" font-size="52" font-weight="800" letter-spacing="-3">atlas</text>
+  <text x="116" y="334" fill="#263C37" font-family="Manrope, 'DM Sans', sans-serif" font-size="54" font-weight="700" letter-spacing="-2.1">Gestão de trabalho</text>
+  <text x="119" y="391" fill="#52645D" font-family="'DM Sans', sans-serif" font-size="24" font-weight="400">Projetos, atividades e entregas com clareza.</text>
+  <path d="M120 450h100" stroke="#E7B965" stroke-width="6" stroke-linecap="round" />
+  <text x="120" y="509" fill="#52645D" font-family="'DM Sans', sans-serif" font-size="15" font-weight="700" letter-spacing="3.4">PROJETOS  ·  ATIVIDADES  ·  EQUIPES</text>
+</svg>

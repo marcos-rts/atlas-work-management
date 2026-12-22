@@ -158,7 +158,7 @@ export type OperationalAttentionItem = {
 export type ActivityCommentRow = {
   id: string;
   activity_id: string;
-  author_id: string;
+  author_id: string | null;
   content: string;
   created_at: string;
   updated_at: string;
@@ -258,8 +258,8 @@ export async function listActivityComments(pool: Pool, activityId: string) {
 }
 
 export async function createActivityComment(
-  pool: Pool,
-  input: { activityId: string; authorId: string; content: string },
+  pool: Pool | PoolConnection,
+  input: { activityId: string; authorId: string | null; content: string },
 ) {
   const id = randomUUID();
   await execute(

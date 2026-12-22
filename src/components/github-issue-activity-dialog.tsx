@@ -30,7 +30,7 @@ export function GithubIssueActivityDialog({
   onLinked,
   onClose,
 }: {
-  issue: GithubItem;
+  issue: Pick<GithubItem, "repository" | "number" | "url">;
   mode: "create" | "link";
   onLinked: (id: string) => void;
   onClose: () => void;
@@ -38,7 +38,7 @@ export function GithubIssueActivityDialog({
   const create = mode === "create";
   const qc = useQueryClient();
   const preview = useQuery({
-    queryKey: ["github-issue-draft", issue.id],
+    queryKey: ["github-issue-draft", issue.repository, issue.number],
     queryFn: () => getGithubIssueDraft(issue),
     enabled: create,
     gcTime: 0,
@@ -189,7 +189,7 @@ function ActivityLinkForm({
   onSubmit,
   pending,
 }: {
-  issue: GithubItem;
+  issue: Pick<GithubItem, "repository" | "number" | "url">;
   projects: Map<string, string>;
   onSubmit: (input: LinkInput) => void;
   pending: boolean;
