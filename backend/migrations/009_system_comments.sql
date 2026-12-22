@@ -1,0 +1,1 @@
+ALTER TABLE comments MODIFY COLUMN author_id CHAR(36) NULL;
