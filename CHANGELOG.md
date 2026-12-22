@@ -2,6 +2,40 @@
 
 Todas as mudanças relevantes deste projeto.
 
+## [1.3.0](https://github.com/marcos-rts/atlas-work-management/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Documentação
+
+* **brand:** adicionar documento de identidade visual do Atlas ([70a48d1](https://github.com/marcos-rts/atlas-work-management/commit/70a48d1aacd4be26181e0115616487eb89a1ccfd))
+
+
+### Correções
+
+* **app-layout:** atualizar cor do indicador ativo e substituir letra por logotipo ([7506fc8](https://github.com/marcos-rts/atlas-work-management/commit/7506fc8e8418741a1e78dc3ebeaee0dae4b8d3c0))
+
+
+### Funcionalidades
+
+* **activities:** adicionar funcionalidade de clonar issue do GitHub e atualizar status com motivo ([b61daa9](https://github.com/marcos-rts/atlas-work-management/commit/b61daa991dd3aefa0550340a4fb8a1de79b73f10))
+* **activities:** ajustar tipo de issue para incluir apenas repositório, número e URL ([2575666](https://github.com/marcos-rts/atlas-work-management/commit/257566613f27a4cde626846b6b8df8c28a7890a3))
+* **activities:** permitir author_id nulo em comentários e adicionar status_reason em atividades ([dd01ad1](https://github.com/marcos-rts/atlas-work-management/commit/dd01ad162a11662107b175463439d6bd3ea8ebb2))
+* **activities:** refatorar atualização de atividades com transações e validação de status ([997519f](https://github.com/marcos-rts/atlas-work-management/commit/997519fa3291289c74743407e5d8a124baa8a964))
+* **brand:** adicionar novos ícones e logotipos para a identidade visual do Atlas ([91d8287](https://github.com/marcos-rts/atlas-work-management/commit/91d8287d076a24669b97c71031608696bc18611a))
+* **comments:** permitir author_id nulo em comentários de atividades e atualizar função de criação ([40524f1](https://github.com/marcos-rts/atlas-work-management/commit/40524f1b48766a54021ca1b896da6e8ecd9cca12))
+* **comments:** permitir author_id nulo em comentários e ajustar consultas relacionadas ([8e866e9](https://github.com/marcos-rts/atlas-work-management/commit/8e866e9fc25d7c5beb3c9178957835b2f9842282))
+* **migrations:** adicionar alteração na coluna author_id da tabela comments  [#17](https://github.com/marcos-rts/atlas-work-management/issues/17) ([ff04360](https://github.com/marcos-rts/atlas-work-management/commit/ff04360c1a08e8564ae0fc6d3128f32a1f4a39e8))
+* **public:** adicionar favicon e manifest para suporte a PWA ([4a25b46](https://github.com/marcos-rts/atlas-work-management/commit/4a25b4647a5480d25beed7ba246470a6522eb36c))
+* **readme:** adicionar seção sobre identidade visual com links e imagens ([b8fa527](https://github.com/marcos-rts/atlas-work-management/commit/b8fa5272cae0384365c5ffea6e725209309c6f63))
+* **routes:** atualizar metadados e ícones para melhorar a identidade visual e SEO ([2a76b9e](https://github.com/marcos-rts/atlas-work-management/commit/2a76b9ee5a0161bb618addf9c309b7b787ab3ee2))
+* **styles:** adicionar novas variáveis de cor para a identidade visual do Atlas ([0f62a03](https://github.com/marcos-rts/atlas-work-management/commit/0f62a0366d4d079ff2abdb5f7c6dda6fd7f2f4f8))
+* **tests:** adicionar status_reason em atividades e validar comentários relacionados ([8105e9e](https://github.com/marcos-rts/atlas-work-management/commit/8105e9e2c443f92b801807df1ceca291c3e545b6))
+
+
+### Manutenção
+
+* ***merge:** merge branch ([9134ef6](https://github.com/marcos-rts/atlas-work-management/commit/9134ef6b84a2b321dd95222023923b1a0c3778bb))
+
 ## [1.2.0](https://github.com/marcos-rts/atlas-work-management/compare/v1.1.1...v1.2.0) (2026-12-16)
 
 
