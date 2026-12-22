@@ -44,12 +44,18 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-amber: var(--brand-amber);
+  --color-brand-paper: var(--brand-paper);
   --font-display: "Manrope", "DM Sans", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 :root {
+  --brand-forest: #263c37;
+  --brand-amber: #e7b965;
+  --brand-paper: #f7f2e6;
   --radius: 0.7rem;
   --background: oklch(0.965 0.009 88);
   --foreground: oklch(0.245 0.025 178);
