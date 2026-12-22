@@ -120,7 +120,7 @@ type DbState = {
     Array<{
       id: string;
       activity_id: string;
-      author_id: string;
+      author_id: string | null;
       content: string;
       created_at: Date;
       updated_at: Date;
@@ -369,8 +369,8 @@ export class InMemoryMysqlPool {
         content: row.content,
         created_at: row.created_at,
         updated_at: row.updated_at,
-        author_name: this.state.users.get(row.author_id)?.full_name ?? null,
-        author_email: this.state.users.get(row.author_id)?.email ?? null,
+        author_name: this.state.users.get(row.author_id ?? "")?.full_name ?? null,
+        author_email: this.state.users.get(row.author_id ?? "")?.email ?? null,
       }));
       return rowsResult(withAuthors);
     }
@@ -474,7 +474,7 @@ export class InMemoryMysqlPool {
         "INSERT INTO comments (id, activity_id, author_id, content) VALUES (?, ?, ?, ?)",
       )
     ) {
-      const [id, activityId, authorId, content] = values as [string, string, string, string];
+      const [id, activityId, authorId, content] = values as [string, string, string | null, string];
       const list = this.state.comments.get(activityId) ?? [];
       const row = {
         id,
@@ -898,7 +898,10 @@ export class InMemoryMysqlPool {
       return rowsResult(activity ? [activity] : []);
     }
 
-    if (normalized.startsWith("SELECT github_issue_id, github_issue_url FROM activities")) {
+    if (
+      normalized.startsWith("SELECT status FROM activities WHERE id = ?") ||
+      normalized.startsWith("SELECT github_issue_id, github_issue_url FROM activities")
+    ) {
       const activity = this.state.activities.get(String(values[0]));
       return rowsResult(
         activity && (activity.created_by === values[1] || values[2]) ? [activity] : [],

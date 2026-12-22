@@ -1,3 +1,4 @@
+import type { RowDataPacket } from "mysql2/promise";
 import { Router } from "express";
 import { getPool } from "../db/pool.js";
 import { requireAuth, type AuthenticatedRequest } from "../middleware/auth.js";
@@ -20,6 +21,16 @@ import {
   listActivityEvents,
   listOperationalAttention,
 } from "../domain/operational.js";
+
+const statusLabels: Record<string, string> = {
+  backlog: "A fazer",
+  planejada: "Planejada",
+  em_desenvolvimento: "Em andamento",
+  em_homologacao: "Em revisão",
+  bloqueada: "Bloqueada",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+};
 
 export const activitiesRouter = Router();
 
@@ -168,30 +179,60 @@ activitiesRouter.patch("/:id", async (req, res) => {
 
   const payload = activityBaseSchema.parse(req.body);
   const auth = (req as AuthenticatedRequest).auth!;
-  const updated = await updateActivity(
-    pool,
-    req.params.id,
-    payload,
-    auth.userId,
-    auth.roles.includes("admin") || auth.roles.includes("gestor"),
-  );
-  if (!updated) {
-    return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
+  const manageAll = auth.roles.includes("admin") || auth.roles.includes("gestor");
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute<RowDataPacket[]>(
+      "SELECT status FROM activities WHERE id = ? AND (created_by = ? OR ? = 1) FOR UPDATE",
+      [req.params.id, auth.userId, manageAll ? 1 : 0],
+    );
+    if (!rows[0]) {
+      await connection.rollback();
+      return res.status(404).json({ error: { message: "Activity not found", status: 404 } });
+    }
+    const previous = rows[0].status as string;
+    const changed = previous !== payload.status;
+    const reason = typeof req.body.status_reason === "string" ? req.body.status_reason.trim() : "";
+    if (changed && (reason.length < 10 || reason.length > 1000)) {
+      await connection.rollback();
+      return res.status(400).json({
+        error: { message: "Explique a mudança de status em 10 a 1000 caracteres.", status: 400 },
+      });
+    }
+    await updateActivity(connection, req.params.id, payload, auth.userId, manageAll);
+    const transition =
+      "Status alterado de " +
+      (statusLabels[previous] ?? previous) +
+      " para " +
+      (statusLabels[payload.status] ?? payload.status);
+    if (changed) {
+      await createActivityComment(connection, {
+        activityId: req.params.id,
+        authorId: auth.userId,
+        content: transition + ". Motivo: " + reason,
+      });
+    }
+    await createActivityEvent(connection, {
+      activityId: req.params.id,
+      actorId: auth.userId,
+      eventType: "updated",
+      summary: changed ? transition : "Atividade atualizada",
+      details: JSON.stringify({
+        ...(changed && { previous_status: previous, reason }),
+        status: payload.status,
+        priority: payload.priority,
+        due_at: payload.due_at,
+      }),
+    });
+    await connection.commit();
+    return res.json({ updated: true });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
   }
-
-  await createActivityEvent(pool, {
-    activityId: req.params.id,
-    actorId: auth.userId,
-    eventType: "updated",
-    summary: "Atividade atualizada",
-    details: JSON.stringify({
-      status: payload.status,
-      priority: payload.priority,
-      due_at: payload.due_at,
-    }),
-  });
-
-  return res.json({ updated: true });
 });
 
 activitiesRouter.delete("/:id", async (req, res) => {

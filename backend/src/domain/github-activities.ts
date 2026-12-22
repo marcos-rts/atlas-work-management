@@ -1,7 +1,7 @@
 import type { Pool, RowDataPacket } from "mysql2/promise";
 import type { AuthenticatedRequest } from "../middleware/auth.js";
 import { createActivity } from "./repository.js";
-import { canAccessActivity, createActivityEvent } from "./operational.js";
+import { canAccessActivity, createActivityComment, createActivityEvent } from "./operational.js";
 import type { ActivityInput } from "./schemas.js";
 
 type Actor = NonNullable<AuthenticatedRequest["auth"]>;
@@ -154,6 +154,7 @@ async function saveGithubIssueLink(
 }
 
 const issueClosureSummaries: Record<string, string> = {
+  completed: "Issue fechada no GitHub como concluída",
   not_planned: "Issue fechada no GitHub como não planejada",
   duplicate: "Issue fechada no GitHub como duplicada",
 };
@@ -195,13 +196,17 @@ export async function recordGithubIssueClosure(
           [issue.closedAt, activity.id],
         );
       }
+      const closure = issueClosureSummaries[issue.reason ?? ""] ?? "Issue fechada no GitHub";
+      await createActivityComment(connection, {
+        activityId: activity.id,
+        authorId: null,
+        content: closure + (shouldComplete ? ". Atividade concluída automaticamente." : "."),
+      });
       await createActivityEvent(connection, {
         activityId: activity.id,
         actorId: null,
         eventType: shouldComplete ? "github_issue_completed" : "github_issue_closed",
-        summary: shouldComplete
-          ? "Atividade concluída pelo GitHub"
-          : (issueClosureSummaries[issue.reason ?? ""] ?? "Issue fechada no GitHub"),
+        summary: shouldComplete ? "Atividade concluída pelo GitHub" : closure,
         details: JSON.stringify({ github_issue_id: issue.id, state_reason: issue.reason }),
       });
     }

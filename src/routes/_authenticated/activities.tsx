@@ -1,3 +1,4 @@
+import { GithubIssueActivityDialog } from "@/components/github-issue-activity-dialog";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
@@ -126,7 +127,7 @@ function ActivitiesPage() {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [editing, setEditing] = useState<Activity | null>(null);
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("unfinished");
   const [filterPriority, setFilterPriority] = useState<string>("all");
   const [filterProject, setFilterProject] = useState<string>("all");
   const [filterRequester, setFilterRequester] = useState<string>("all");
@@ -197,7 +198,12 @@ function ActivitiesPage() {
   const filtered = useMemo(
     () =>
       activities.filter((a) => {
-        if (filterStatus !== "all" && a.status !== filterStatus) return false;
+        if (
+          filterStatus === "unfinished"
+            ? a.status === "concluida"
+            : filterStatus !== "all" && a.status !== filterStatus
+        )
+          return false;
         if (filterPriority !== "all" && a.priority !== filterPriority) return false;
         if (filterProject !== "all" && a.project_id !== filterProject) return false;
         if (filterRequester !== "all" && a.requester_id !== filterRequester) return false;
@@ -242,7 +248,7 @@ function ActivitiesPage() {
   );
 
   const clearFilters = () => {
-    setFilterStatus("all");
+    setFilterStatus("unfinished");
     setFilterPriority("all");
     setFilterProject("all");
     setFilterRequester("all");
@@ -283,18 +289,34 @@ function ActivitiesPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["activities"] });
+      qc.invalidateQueries({ queryKey: ["activity-history"] });
+      qc.invalidateQueries({ queryKey: ["activity-comments"] });
       closeActivityDialog();
       toast.success(activeActivity ? "Atividade atualizada" : "Atividade criada");
     },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
+  const [change, setChange] = useState<{ id: string; status: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const currentActivity = activities.find((a) => a.id === change?.id);
+  function requestChange(id: string, status: string) {
+    if (activities.find((a) => a.id === id)?.status === status) return;
+    setReason("");
+    setChange({ id, status });
+  }
+  const [importOpen, setImportOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const [issue, setIssue] = useState<{ repository: string; number: number; url: string } | null>(
+    null,
+  );
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const current = activities.find((item) => item.id === id);
       if (!current) return;
       await updateActivity(id, {
         ...current,
+        status_reason: reason.trim(),
         status,
         has_github: current.has_github ?? false,
         github_collaborators: current.github_collaborators ?? [],
@@ -306,7 +328,12 @@ function ActivitiesPage() {
             : current.completed_at,
       });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["activities"] }),
+    onSuccess: () => {
+      setChange(null);
+      qc.invalidateQueries({ queryKey: ["activities"] });
+      qc.invalidateQueries({ queryKey: ["activity-comments"] });
+      qc.invalidateQueries({ queryKey: ["activity-history"] });
+    },
     onError: (error: unknown) => toast.error(getErrorMessage(error)),
   });
 
@@ -325,7 +352,7 @@ function ActivitiesPage() {
   function onDrop(e: React.DragEvent, status: string) {
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
-    if (id) updateStatus.mutate({ id, status });
+    if (id) requestChange(id, status);
   }
 
   return (
@@ -337,6 +364,98 @@ function ActivitiesPage() {
             Veja o que precisa ser feito e atualize o andamento.
           </p>
         </div>
+        <Button variant="outline" className="ml-auto" onClick={() => setImportOpen(true)}>
+          <GitBranch className="mr-2 h-4 w-4" />
+          Clonar issue
+        </Button>
+        <Dialog open={importOpen} onOpenChange={setImportOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Clonar issue do GitHub</DialogTitle>
+              <DialogDescription>
+                Use o link de uma issue que sua conta pode acessar. Você pode acompanhar o trabalho
+                sem assumir a issue no GitHub.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="space-y-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const match =
+                  /^https:\/\/github\.com\/([a-z0-9-]+\/[a-z0-9_.-]+)\/issues\/([1-9]\d*)\/?(?:[?#].*)?$/i.exec(
+                    url.trim(),
+                  );
+                if (!match || !Number.isSafeInteger(Number(match[2])))
+                  return toast.error("Informe o link de uma issue do GitHub.");
+                setIssue({
+                  repository: match[1],
+                  number: Number(match[2]),
+                  url: "https://github.com/" + match[1] + "/issues/" + match[2],
+                });
+                setImportOpen(false);
+              }}
+            >
+              <Label htmlFor="issue-link">Link da issue</Label>
+              <Input
+                id="issue-link"
+                type="url"
+                required
+                placeholder="https://github.com/org/repo/issues/123"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+              />
+              <DialogFooter>
+                <Button>Revisar atividade</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+        {issue && (
+          <GithubIssueActivityDialog
+            issue={issue}
+            mode="create"
+            onClose={() => setIssue(null)}
+            onLinked={(id) => {
+              setIssue(null);
+              setUrl("");
+              void navigate({ search: { activity: id } });
+            }}
+          />
+        )}
+        {change && currentActivity && (
+          <Dialog
+            open
+            onOpenChange={(v) => {
+              if (!v && !updateStatus.isPending) setChange(null);
+            }}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Alterar status</DialogTitle>
+                <DialogDescription>{currentActivity.name}</DialogDescription>
+              </DialogHeader>
+              <ReasonField
+                from={currentActivity.status}
+                to={change.status}
+                value={reason}
+                onChange={setReason}
+              />
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline" disabled={updateStatus.isPending}>
+                    Cancelar
+                  </Button>
+                </DialogClose>
+                <Button
+                  disabled={reason.trim().length < 10 || updateStatus.isPending}
+                  onClick={() => updateStatus.mutate(change)}
+                >
+                  Confirmar alteração
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
         <Dialog
           open={open || Boolean(activityId)}
           onOpenChange={(v) => {
@@ -432,6 +551,7 @@ function ActivitiesPage() {
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="unfinished">Sem concluídas</SelectItem>
             <SelectItem value="all">Todos os status</SelectItem>
             {ACTIVITY_STATUSES.map((s) => (
               <SelectItem key={s.value} value={s.value}>
@@ -597,64 +717,66 @@ function ActivitiesPage() {
       {filtered.length === 0 ? null : view === "organize" ? (
         <OrganizedActivities activities={filtered} projects={projects} goals={goals} />
       ) : view === "kanban" ? (
-        <div className="grid gap-3 grid-cols-[repeat(6,minmax(260px,1fr))] overflow-x-auto pb-2">
-          {KANBAN_COLUMNS.map((col) => {
-            const items = filtered.filter((a) => a.status === col);
-            return (
-              <div
-                key={col}
-                className="rounded-lg border border-border bg-card/50 min-h-[200px]"
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => onDrop(e, col)}
-              >
-                <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-                  <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {labelOf(ACTIVITY_STATUSES, col)}
+        <div className="grid gap-3 grid-flow-col auto-cols-[minmax(260px,1fr)] overflow-x-auto pb-2">
+          {KANBAN_COLUMNS.filter((col) => filterStatus !== "unfinished" || col !== "concluida").map(
+            (col) => {
+              const items = filtered.filter((a) => a.status === col);
+              return (
+                <div
+                  key={col}
+                  className="rounded-lg border border-border bg-card/50 min-h-[200px]"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => onDrop(e, col)}
+                >
+                  <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+                    <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {labelOf(ACTIVITY_STATUSES, col)}
+                    </div>
+                    <span className="text-[10px] text-muted-foreground tabular-nums">
+                      {items.length}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
-                    {items.length}
-                  </span>
-                </div>
-                <div className="p-2 space-y-2">
-                  {items.map((a) => (
-                    <button
-                      key={a.id}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => e.dataTransfer.setData("text/plain", a.id)}
-                      onClick={() => {
-                        setEditing(a);
-                        setOpen(true);
-                      }}
-                      aria-label={`Editar atividade: ${a.name}`}
-                      className="block w-full cursor-grab rounded-md border border-border bg-card p-2.5 text-left hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
-                    >
-                      <div className="text-sm font-medium leading-snug">{a.name}</div>
-                      {a.category && (
-                        <div className="mt-1 text-[10px] text-muted-foreground">{a.category}</div>
-                      )}
-                      {(a.github_repo_url || a.github_collaborators?.length) && (
-                        <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
-                          {a.github_repo_url && (
-                            <div className="truncate">GitHub: {a.github_repo_url}</div>
-                          )}
-                          {a.github_collaborators?.length ? (
-                            <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
-                          ) : null}
+                  <div className="p-2 space-y-2">
+                    {items.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        draggable
+                        onDragStart={(e) => e.dataTransfer.setData("text/plain", a.id)}
+                        onClick={() => {
+                          setEditing(a);
+                          setOpen(true);
+                        }}
+                        aria-label={`Editar atividade: ${a.name}`}
+                        className="block w-full cursor-grab rounded-md border border-border bg-card p-2.5 text-left hover:border-primary/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+                      >
+                        <div className="text-sm font-medium leading-snug">{a.name}</div>
+                        {a.category && (
+                          <div className="mt-1 text-[10px] text-muted-foreground">{a.category}</div>
+                        )}
+                        {(a.github_repo_url || a.github_collaborators?.length) && (
+                          <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
+                            {a.github_repo_url && (
+                              <div className="truncate">GitHub: {a.github_repo_url}</div>
+                            )}
+                            {a.github_collaborators?.length ? (
+                              <div>Colaboradores: {a.github_collaborators.join(", ")}</div>
+                            ) : null}
+                          </div>
+                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-1">
+                          <Badge className={`text-[10px] ${PRIORITY_COLORS[a.priority]} border-0`}>
+                            {labelOf(PRIORITIES, a.priority)}
+                          </Badge>
+                          {a.has_github && <GitBranch className="h-3 w-3 text-muted-foreground" />}
                         </div>
-                      )}
-                      <div className="mt-2 flex flex-wrap items-center gap-1">
-                        <Badge className={`text-[10px] ${PRIORITY_COLORS[a.priority]} border-0`}>
-                          {labelOf(PRIORITIES, a.priority)}
-                        </Badge>
-                        {a.has_github && <GitBranch className="h-3 w-3 text-muted-foreground" />}
-                      </div>
-                    </button>
-                  ))}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            },
+          )}
         </div>
       ) : (
         <div className="space-y-2">
@@ -676,7 +798,7 @@ function ActivitiesPage() {
               <div className="flex flex-wrap items-center gap-1">
                 <Select
                   value={a.status}
-                  onValueChange={(status) => updateStatus.mutate({ id: a.id, status })}
+                  onValueChange={(status) => requestChange(a.id, status)}
                   disabled={updateStatus.isPending}
                 >
                   <SelectTrigger
@@ -1003,6 +1125,8 @@ function ActivityForm({
     notes: initial?.notes ?? "",
   });
 
+  const [statusReason, setStatusReason] = useState("");
+  const needsReason = initial && initial.status !== form.status;
   const [comment, setComment] = useState("");
 
   const commentsQuery = useQuery({
@@ -1071,8 +1195,11 @@ function ActivityForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (needsReason && statusReason.trim().length < 10)
+          return toast.error("Explique a mudança em pelo menos 10 caracteres.");
         onSubmit({
           ...form,
+          status_reason: needsReason ? statusReason.trim() : undefined,
           project_id: form.project_id || null,
           requester_id: form.requester_id || null,
           assignee_id: form.assignee_id || null,
@@ -1150,7 +1277,13 @@ function ActivityForm({
         </div>
         <div>
           <Label>Status</Label>
-          <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
+          <Select
+            value={form.status}
+            onValueChange={(v) => {
+              setStatusReason("");
+              setForm({ ...form, status: v });
+            }}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -1162,6 +1295,14 @@ function ActivityForm({
               ))}
             </SelectContent>
           </Select>
+          {needsReason && (
+            <ReasonField
+              from={initial.status}
+              to={form.status}
+              value={statusReason}
+              onChange={setStatusReason}
+            />
+          )}
         </div>
       </div>
 
@@ -1536,6 +1677,38 @@ function ActivityUserSharePicker({
           );
         })
       )}
+    </div>
+  );
+}
+
+function ReasonField({
+  from,
+  to,
+  value,
+  onChange,
+}: {
+  from: string;
+  to: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="status-reason">
+        Motivo obrigatório · {labelOf(ACTIVITY_STATUSES, from)} → {labelOf(ACTIVITY_STATUSES, to)}
+      </Label>
+      <Textarea
+        id="status-reason"
+        required
+        minLength={10}
+        maxLength={1000}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="O que mudou para justificar este novo status?"
+      />
+      <p className="text-xs text-muted-foreground">
+        Mínimo de 10 caracteres. O motivo ficará nos comentários.
+      </p>
     </div>
   );
 }

@@ -473,7 +473,7 @@ export async function createActivity(
 }
 
 export async function updateActivity(
-  pool: Pool,
+  pool: Pool | PoolConnection,
   id: string,
   input: ActivityInput,
   userId: string,
