@@ -110,13 +110,11 @@ function AuthPage() {
     <div className="grid min-h-screen bg-background px-4 py-10 lg:grid-cols-[minmax(0,1fr)_minmax(360px,480px)] lg:px-0 lg:py-0">
       <section className="relative hidden overflow-hidden bg-sidebar px-12 py-10 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between xl:px-20">
         <Link to="/" className="relative z-10 flex items-center gap-3">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-amber-300 font-display text-lg font-extrabold text-[#263c37]">
-            A
-          </div>
+          <img src="/brand/atlas-mark.svg" alt="" className="h-9 w-9 rounded-lg" />
           <span className="font-display text-lg font-extrabold tracking-tight">atlas</span>
         </Link>
         <div className="relative z-10 max-w-xl pb-10">
-          <div className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300">
+          <div className="mb-5 text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-amber">
             Espaço de trabalho
           </div>
           <h1 className="font-display text-5xl font-bold leading-[1.05] tracking-[-0.055em] xl:text-6xl">
@@ -129,7 +127,7 @@ function AuthPage() {
             equipe.
           </p>
           <div className="mt-10 flex items-center gap-3 border-t border-sidebar-border pt-5 text-xs text-sidebar-foreground/60">
-            <span className="h-2 w-2 rounded-full bg-amber-300" />
+            <span className="h-2 w-2 rounded-full bg-brand-amber" />
             Gestão de trabalho com contexto e continuidade
           </div>
         </div>
@@ -143,9 +141,7 @@ function AuthPage() {
       <section className="grid place-items-center px-1 lg:px-10 xl:px-14">
         <div className="w-full max-w-md">
           <Link to="/" className="mb-7 flex items-center justify-center gap-3 lg:hidden">
-            <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary font-display text-lg font-extrabold text-primary-foreground">
-              A
-            </div>
+            <img src="/brand/atlas-mark.svg" alt="" className="h-9 w-9 rounded-lg" />
             <span className="font-display text-lg font-extrabold tracking-tight">atlas</span>
           </Link>
 

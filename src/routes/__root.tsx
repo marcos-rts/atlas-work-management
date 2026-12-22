@@ -86,14 +86,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Atlas - Gestão de Atividades" },
+      { name: "application-name", content: "Atlas" },
+      { name: "theme-color", content: "#263C37" },
+      { title: "Atlas — Gestão de trabalho" },
       {
         name: "description",
         content:
           "Sistema centralizado de gestão de projetos, atividades e demandas com rastreabilidade total.",
       },
+      { property: "og:site_name", content: "Atlas" },
+      { property: "og:type", content: "website" },
+      { property: "og:title", content: "Atlas — Gestão de trabalho" },
+      {
+        property: "og:description",
+        content: "Projetos, atividades e entregas com clareza.",
+      },
+      { property: "og:image", content: "/brand/atlas-social.svg" },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "manifest", href: "/site.webmanifest" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
