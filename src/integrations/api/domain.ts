@@ -111,7 +111,7 @@ export type OperationalAttentionItem = {
 export type ActivityComment = {
   id: string;
   activity_id: string;
-  author_id: string;
+  author_id: string | null;
   content: string;
   created_at: string;
   updated_at: string;
@@ -180,6 +180,7 @@ export type RequesterInput = {
 };
 
 export type ActivityInput = {
+  status_reason?: string;
   name: string;
   description?: string | null;
   category?: string | null;
