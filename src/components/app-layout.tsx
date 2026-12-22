@@ -80,7 +80,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         >
           <item.icon className={mobile ? "h-3.5 w-3.5" : "h-4 w-4 opacity-80"} />
           {item.label}
-          {!mobile && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-amber-300" />}
+          {!mobile && active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand-amber" />}
         </Link>
       );
     });
@@ -92,9 +92,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           to="/activities"
           className="flex h-[76px] items-center gap-3 border-b border-sidebar-border px-5"
         >
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-amber-300 font-display text-lg font-extrabold text-[#263c37]">
-            A
-          </span>
+          <img src="/brand/atlas-mark.svg" alt="" className="h-9 w-9 rounded-lg" />
           <span>
             <span className="block font-display text-[17px] font-bold tracking-tight">atlas</span>
             <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-[0.2em] text-sidebar-foreground/55">
